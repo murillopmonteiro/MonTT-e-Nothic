@@ -394,7 +394,7 @@ def iniciativa(quem, tid, mod):
                   **({'to': [MESTRE[1]]} if t.get('layer') == 'gm' else {})})
 
 
-MAGIAS = {'fogo', 'raio', 'relampago', 'cura', 'nuvem', 'gelo', 'brilho'}
+MAGIAS = {'fogo', 'raio', 'relampago', 'cura', 'nuvem', 'gelo', 'brilho', 'golpe', 'flecha'}
 
 
 def efeito(quem, corpo):
@@ -422,6 +422,8 @@ def efeito(quem, corpo):
                'fim': bool(corpo.get('fim')), **nums}
         if kind == 'magia':
             out['efeito'] = corpo['efeito']
+            if isinstance(corpo.get('tok'), str):   # golpe: qual token avança
+                out['tok'] = corpo['tok'][:64]
         for q in clientes:
             q.put(out)
 
@@ -712,6 +714,7 @@ def teste():
     seq = estado['seq']
     assert req('POST', '/fx' + ANA, json.dumps({'kind': 'ping', 'page': 'p', 'x': 2, 'y': 3}))[0] == 200
     assert req('POST', '/fx' + ANA, json.dumps({'kind': 'hack', 'page': 'p', 'x': 2}))[0] == 400
+    assert req('POST', '/fx' + ANA, json.dumps({'kind': 'magia', 'efeito': 'golpe', 'tok': 't1', 'page': 'p', 'x': 2, 'y': 3, 'x2': 3, 'y2': 3}))[0] == 200
     assert estado['seq'] == seq
 
     # Fase 3: luz no próprio token, áreas e luzes de magia do jogador, merge do mapa

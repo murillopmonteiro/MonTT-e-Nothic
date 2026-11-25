@@ -541,7 +541,7 @@
   <h4>Efeitos</h4>
   <div class="grade">
     <button data-fx="fogo">Bola de fogo</button><button data-fx="raio">Raio de fogo</button><button data-fx="relampago">Relâmpago</button>
-    <button data-fx="cura">Cura</button><button data-fx="nuvem">Nuvem</button><button data-fx="gelo">Gelo</button>
+    <button data-fx="cura">Cura</button><button data-fx="nuvem">Nuvem</button><button data-fx="gelo">Gelo</button><button data-fx="flecha">Disparo</button>
   </div>
   <h4>Luzes</h4>
   <div class="grade">
@@ -1037,16 +1037,16 @@ $('dados').append(vant, desv);
 /* ---- mira de magia: escolher no painel ou /fx no chat, depois clicar (ou arrastar) no mapa ---- */
 let mira = null;                                 // {tipo:'area'|'fx'|'luz', valor}
 const APELIDOS = { 'bola-de-fogo':['fx', 'fogo'], fogo:['fx', 'fogo'], raio:['fx', 'raio'], 'raio-de-fogo':['fx', 'raio'],
-  relampago:['fx', 'relampago'], 'relâmpago':['fx', 'relampago'], cura:['fx', 'cura'], nuvem:['fx', 'nuvem'], gelo:['fx', 'gelo'],
+  relampago:['fx', 'relampago'], 'relâmpago':['fx', 'relampago'], cura:['fx', 'cura'], nuvem:['fx', 'nuvem'], gelo:['fx', 'gelo'], flecha:['fx', 'flecha'], disparo:['fx', 'flecha'],
   luz:['luz', 'luz'], dancantes:['luz', 'dancantes'], escuridao:['luz', 'escuridao'], 'escuridão':['luz', 'escuridao'],
   esfera:['area', 'circulo'], circulo:['area', 'circulo'], cone:['area', 'cone'], cubo:['area', 'cubo'], linha:['area', 'linha'] };
 function comandoFx(arg) {
   const [nome, tam] = arg.toLowerCase().split(/\s+/), a = APELIDOS[nome];
-  if (!a) return avisar('Efeitos: fogo, raio, relampago, cura, nuvem, gelo · Áreas: esfera 20, cone 15, cubo 10, linha 30 · Luzes: luz, dancantes, escuridao');
+  if (!a) return avisar('Efeitos: fogo, raio, relampago, cura, nuvem, gelo, disparo · Áreas: esfera 20, cone 15, cubo 10, linha 30 · Luzes: luz, dancantes, escuridao');
   if (tam && +tam > 0) $('areaTam').value = +tam;
   mirar(a[0], a[1]);
 }
-const DICAS = { area:'arraste na direção da área (esfera: só clique)', fx:'clique onde a magia acontece (raio e relâmpago: arraste de quem lança até o alvo)', luz:'clique onde fica a luz' };
+const DICAS = { area:'arraste na direção da área (esfera: só clique)', fx:'clique onde a magia acontece (raio, relâmpago e disparo: arraste de quem lança até o alvo)', luz:'clique onde fica a luz' };
 function mirar(tipo, valor) {
   if (!paginaAtual().id) return avisar('Ainda não tem mapa na mesa.');
   mira = { tipo, valor }; $('magia').hidden = true; avisar('');
@@ -1076,7 +1076,7 @@ function concluirMira(a, b) {
     const props = m.valor === 'escuridao' ? { escuro:15 } : { luz: m.valor === 'dancantes' ? [0, 10] : [20, 20] };
     enviar({ op:'add', type:'luz', id:'l-' + crypto.randomUUID().slice(0, 12), props:{ page:pg.id, x:b.x, y:b.y, nome:m.valor, ...props, ...dono } });
   } else {
-    const doisPontos = m.valor === 'raio' || m.valor === 'relampago';
+    const doisPontos = ['raio', 'relampago', 'flecha'].includes(m.valor);
     postar('/fx', { kind:'magia', efeito:m.valor, page:pg.id, ...(doisPontos ? { x:a.x, y:a.y, x2:b.x, y2:b.y } : { x:b.x, y:b.y }) });
   }
 }
@@ -1101,6 +1101,17 @@ function receberFx(m) {
   if (m.kind === 'ping') pings.push({ ...m, t0:performance.now() });
   if (m.kind === 'regua') { if (m.fim) delete reguas[m.who]; else reguas[m.who] = m; }
   if (m.kind === 'magia') magias.push(novaMagia(m));
+  if ((m.efeito === 'golpe' || m.efeito === 'flecha') && m.tok) {   // corte: avança; flecha: recua um pouco ao soltar
+    const e = board.querySelector(`[data-id="${CSS.escape(m.tok)}"]`), d = Math.hypot(m.x2 - m.x, m.y2 - m.y) || 1, k = px() * (m.efeito === 'golpe' ? .35 : -.12) / d;
+    if (e) e.animate([{ transform:'none' }, { transform:`translate(${(m.x2 - m.x) * k}px,${(m.y2 - m.y) * k}px)`, offset:.3 }, { transform:'none' }], { duration:450, easing:'ease-out' });
+  }
+  if (m.efeito === 'flecha') setTimeout(() => {   // o alvo sente o golpe: tranco para trás, tremida e um clarão
+    const alvo = naPagina('token', paginaAtual()).find(([, t]) => { const [cx, cy] = centro(t); return cx === m.x2 && cy === m.y2; });
+    const e = alvo && board.querySelector(`[data-id="${CSS.escape(alvo[0])}"]`); if (!e) return;
+    const d = Math.hypot(m.x2 - m.x, m.y2 - m.y) || 1, ux = (m.x2 - m.x) / d * px(), uy = (m.y2 - m.y) / d * px(), T = (a, b) => `translate(${ux * a - uy * b}px,${uy * a + ux * b}px)`;
+    e.animate([{ transform:T(.22, 0), filter:'brightness(2.4)' }, { transform:T(-.06, .05), filter:'brightness(1.3)', offset:.35 },
+      { transform:T(.04, -.04), offset:.6 }, { transform:'none', filter:'none' }], { duration:380, easing:'ease-out' });
+  }, DUR.flecha * .3);
   desenharFx();
 }
 function distPes(dx, dy) {                    // mesma regra do MonTT (5 ft por quadrado)
@@ -1111,16 +1122,60 @@ function distPes(dx, dy) {                    // mesma regra do MonTT (5 ft por 
   return Math.max(dx, dy) * 5;
 }
 // receitas: duração (ms) e partículas sorteadas uma vez
-const DUR = { fogo:1400, raio:900, relampago:700, cura:1500, nuvem:3200, gelo:1000 };
+const DUR = { golpe:650, flecha:800, fogo:1400, raio:900, relampago:700, cura:1500, nuvem:3200, gelo:1000 };
 function novaMagia(m) {
-  const n = { fogo:46, cura:34, nuvem:16, gelo:18, raio:18, relampago:0 }[m.efeito] || 0;
+  const n = { flecha:6, fogo:46, cura:34, nuvem:16, gelo:18, raio:18, relampago:0 }[m.efeito] || 0;
   const parts = Array.from({ length:n }, () => ({ a:Math.random() * 6.283, v:.4 + Math.random(), r:Math.random(), d:Math.random() }));
   return { ...m, t0:performance.now(), dur:DUR[m.efeito] || 1000, parts };
 }
 function desenharMagia(c, m, k, s) {
   const X = m.x * s, Y = m.y * s;
   c.save(); c.globalCompositeOperation = 'lighter';
-  if (m.efeito === 'fogo') {                      // Bola de fogo: clarão de 20 ft e brasas
+  if (m.efeito === 'golpe') {                     // ataque corpo a corpo: um corte em arco sobre o alvo
+    const kk = Math.max(0, (k - .2) / .8); if (!kk) { c.restore(); return; }   // espera o token avançar
+    const R = s * .8, ini = -.9, fim = .9;
+    const cab = ini + (fim - ini) * Math.min(1, kk / .45), cauda = ini + (fim - ini) * Math.max(0, (kk - .25) / .6);
+    c.translate(m.x2 * s, m.y2 * s); c.rotate(Math.atan2(m.y2 - m.y, m.x2 - m.x)); c.translate(-R * .9, 0);   // o arco cruza o alvo
+    if (cab - cauda < .02) { c.restore(); return; }
+    // lâmina: meia-lua preenchida, grossa no meio e pontuda nas duas pontas (sem ponta redonda que sobra no fim)
+    const lamina = (w, cor) => {
+      const N = 24, fora = [], dentro = [];
+      for (let i = 0; i <= N; i++) {
+        const t = i / N, a = cauda + (cab - cauda) * t, e = w * Math.sin(Math.PI * t) ** .8;
+        fora.push([Math.cos(a) * (R + e / 2), Math.sin(a) * (R + e / 2)]); dentro.push([Math.cos(a) * (R - e / 2), Math.sin(a) * (R - e / 2)]);
+      }
+      c.fillStyle = cor; c.beginPath(); c.moveTo(...fora[0]);
+      for (const p of fora) c.lineTo(...p);
+      for (const p of dentro.reverse()) c.lineTo(...p);
+      c.closePath(); c.fill();
+    };
+    const vivo = 1 - kk ** 2;                                  // some no fim junto com a lâmina
+    c.shadowColor = '#ff7a5a'; c.shadowBlur = 10;
+    lamina(s * .22, `rgba(255,110,80,${.5 * vivo})`);
+    lamina(s * .09, `rgba(255,255,255,${vivo})`);
+  } else if (m.efeito === 'flecha') {             // ataque à distância: um borrão pontudo cruza o mapa e atravessa o alvo
+    const X2 = m.x2 * s, Y2 = m.y2 * s, L = Math.hypot(X2 - X, Y2 - Y) || 1, ang = Math.atan2(Y2 - Y, X2 - X), BATE = .3;
+    const risco = (x, y, a, comp, larg, alfa) => {      // risco afinado: ponta fina na frente, cauda que some atrás
+      c.save(); c.translate(x, y); c.rotate(a);
+      const g = c.createLinearGradient(-comp, 0, 0, 0);
+      g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.7, `rgba(255,236,210,${alfa * .6})`); g.addColorStop(1, `rgba(255,255,255,${alfa})`);
+      c.fillStyle = g; c.beginPath(); c.moveTo(0, 0); c.lineTo(-comp * .22, -larg / 2); c.lineTo(-comp, 0); c.lineTo(-comp * .22, larg / 2); c.closePath(); c.fill();
+      c.restore();
+    };
+    if (k < BATE) {                                // voo: rápido, acelerando, com cauda comprida
+      const v = (k / BATE) ** 1.4, p = L * v;
+      risco(X + Math.cos(ang) * p, Y + Math.sin(ang) * p, ang, Math.min(p, s * 1.6), s * .16, 1);
+    } else {                                       // impacto: clarão, e os estilhaços saem pelo outro lado
+      const q = (k - BATE) / (1 - BATE), sai = 1 - (1 - q) ** 3;
+      const fl = Math.max(0, 1 - q * 4), g = c.createRadialGradient(X2, Y2, 0, X2, Y2, s * .6);
+      g.addColorStop(0, `rgba(255,255,255,${fl})`); g.addColorStop(.4, `rgba(255,140,110,${fl * .6})`); g.addColorStop(1, 'rgba(255,80,60,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(X2, Y2, s * .6, 0, 7); c.fill();
+      for (const pt of m.parts) {
+        const a = ang + (pt.a / 6.283 - .5) * .7, d = s * (.25 + (.6 + pt.v * .7) * sai);
+        risco(X2 + Math.cos(a) * d, Y2 + Math.sin(a) * d, a, s * (.25 + .5 * (1 - q)), s * (.05 + pt.r * .06), 1 - q);
+      }
+    }
+  } else if (m.efeito === 'fogo') {                      // Bola de fogo: clarão de 20 ft e brasas
     const R0 = 4 * s, r = R0 * Math.min(1, k / .25), a = k < .25 ? 1 : 1 - (k - .25) / .75;
     const g = c.createRadialGradient(X, Y, 0, X, Y, r);
     g.addColorStop(0, `rgba(255,250,200,${a})`); g.addColorStop(.4, `rgba(255,150,40,${a * .9})`); g.addColorStop(1, 'rgba(200,40,0,0)');
@@ -2054,6 +2109,7 @@ $('janela').addEventListener('click', async e => {
   }
   if (tipo === 'atq') {                              // como no Roll20: um clique rola o acerto e o dano
     const atq = (a.ataques || [])[k] || {}, nome = atq.n || 'ataque';
+    golpe(janela, atq);
     await falarComFicha(`/r ${d20}${sinal(acertoAtq(a, atq))} ${nome}${modo}`);
     if (atq.d) await falarComFicha(`/r ${atq.d} dano${atq.t ? ' ' + atq.t : ''} (${nome})`);
     return;
@@ -2249,7 +2305,7 @@ function renderEu() {
   for (const [k, nome] of ATR) t6.appendChild(tile(ABREV[k], fmt(modDe(a[k])), () => rolarComo(fid, `/r ${d20De(a)}+@{${k}_mod} ${nome}`), a[k] ?? 10));
   box.append(t3, t6);
   const atqs = (a.ataques || []).filter(x => x && x.n);
-  const atacar = async atq => { await rolarComo(fid, `/r ${d20De(a)}${/^[+-]/.test(acertoAtq(a, atq)) ? '' : '+'}${acertoAtq(a, atq)} ${atq.n}`); if (atq.d) await rolarComo(fid, `/r ${atq.d} dano${atq.t ? ' ' + atq.t : ''} (${atq.n})`); };
+  const atacar = async atq => { golpe(fid, atq); await rolarComo(fid, `/r ${d20De(a)}${/^[+-]/.test(acertoAtq(a, atq)) ? '' : '+'}${acertoAtq(a, atq)} ${atq.n}`); if (atq.d) await rolarComo(fid, `/r ${atq.d} dano${atq.t ? ' ' + atq.t : ''} (${atq.n})`); };
   const tals = (a.talentos || []).map((t, i) => [t, i]).filter(([t]) => t && t.n), ativas = tals.filter(([t]) => t.ativa);
   if (atqs.length || ativas.length) {
     const l = el('div', 'eu-lista'); l.appendChild(el('p', 'ctit', 'Ações'));
@@ -2307,6 +2363,26 @@ function renderEu() {
   box.appendChild(ini); ini.hidden = true;               // fica no lugar (escondida) para a aba Iniciativa
   atalhosEu(fid, a);
 }
+function golpe(fid, atq) {                              // corpo a corpo: o token "ataca" com um corte; à distância: atira uma flecha
+  const efeito = { '':'golpe', dist:'flecha' }[atq.cat || ''];
+  if (!efeito) return;                                  // ataque mágico: fica com as animações de magia
+  const pg = paginaAtual(), toks = naPagina('token', pg), nome = (objs[fid].name || '').trim().toLowerCase();
+  const eu = toks.find(([, t]) => t.ficha === fid) || toks.find(([, t]) => nome && (t.name || '').trim().toLowerCase() === nome);   // sem ligação: pelo nome
+  if (!eu) return;
+  const [id, t] = eu, n = t.n || 1, lado = k => k === 'foe' ? 'foe' : 'pc';    // herói e aliado são do mesmo lado
+  const m = String(atq.r || '').replace(',', '.').match(/[\d.]+/);   // "24/96 m": vale o alcance normal; à distância sem alcance: o mapa todo
+  const alc = m ? Math.max(1, Math.round(+m[0] / (/ft|p[ée]/i.test(atq.r) ? 5 : 1.5))) : efeito === 'flecha' ? Infinity : 1;
+  const gap = (a, an, b, bn) => Math.max(0, b - (a + an - 1), a - (b + bn - 1));   // distância em casas entre as bordas
+  const perto = toks.filter(([oid]) => oid !== id).map(([, o]) => {
+    const on = o.n || 1;
+    return { o, d:Math.max(gap(Math.round(t.x), n, Math.round(o.x), on), gap(Math.round(t.y), n, Math.round(o.y), on)), inimigo:lado(o.kind || 'foe') !== lado(t.kind || 'foe') };
+  }).filter(c => c.d <= alc);
+  // inimigo > amigo > direita; no mesmo nível, o mais próximo; empate, sorteio
+  const grupo = perto.some(c => c.inimigo) ? perto.filter(c => c.inimigo) : perto, menor = Math.min(...grupo.map(c => c.d));
+  const iguais = grupo.filter(c => c.d === menor), alvo = iguais.length ? iguais[Math.random() * iguais.length | 0].o : null;
+  const [cx, cy] = centro(t), [x2, y2] = alvo ? centro(alvo) : [cx + n / 2 + (efeito === 'flecha' ? 4 : .5), cy];
+  postar('/fx', { kind:'magia', efeito, tok:id, page:pg.id, x:cx, y:cy, x2, y2 });
+}
 const usosTal = t => +t.usos ? `${+t.usos - (+t.usados || 0)}/${+t.usos}` : '';
 function usarTalento(fid, i) {                          // habilidade ativa: gasta um uso (se tiver) e avisa no chat
   const lista = structuredClone(objs[fid].attrs.talentos || []), it = lista[i];
@@ -2317,6 +2393,7 @@ function atalhosEu(fid, a) {                            // atalhos embaixo do ma
   const at = $('atalhos'), botao = (txt, fn) => { const b = el('button', '', txt); b.type = 'button'; b.onclick = fn; return b; };
   at.innerHTML = '';
   for (const atq of (a.ataques || []).filter(x => x && x.n).slice(0, 3)) at.appendChild(botao(atq.n, async () => {
+    golpe(fid, atq);
     await rolarComo(fid, `/r ${d20De(a)}${/^[+-]/.test(acertoAtq(a, atq)) ? '' : '+'}${acertoAtq(a, atq)} ${atq.n}`);
     if (atq.d) await rolarComo(fid, `/r ${atq.d} dano${atq.t ? ' ' + atq.t : ''} (${atq.n})`);
   }));
