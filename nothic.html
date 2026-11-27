@@ -541,7 +541,7 @@
   <h4>Efeitos</h4>
   <div class="grade">
     <button data-fx="fogo">Bola de fogo</button><button data-fx="raio">Raio de fogo</button><button data-fx="relampago">Relâmpago</button>
-    <button data-fx="cura">Cura</button><button data-fx="nuvem">Nuvem</button><button data-fx="gelo">Gelo</button><button data-fx="flecha">Disparo</button>
+    <button data-fx="cura">Cura</button><button data-fx="nuvem">Nuvem</button><button data-fx="gelo">Gelo</button><button data-fx="flecha">Disparo</button><button data-fx="onda">Onda trovejante</button>
   </div>
   <h4>Luzes</h4>
   <div class="grade">
@@ -1037,16 +1037,16 @@ $('dados').append(vant, desv);
 /* ---- mira de magia: escolher no painel ou /fx no chat, depois clicar (ou arrastar) no mapa ---- */
 let mira = null;                                 // {tipo:'area'|'fx'|'luz', valor}
 const APELIDOS = { 'bola-de-fogo':['fx', 'fogo'], fogo:['fx', 'fogo'], raio:['fx', 'raio'], 'raio-de-fogo':['fx', 'raio'],
-  relampago:['fx', 'relampago'], 'relâmpago':['fx', 'relampago'], cura:['fx', 'cura'], nuvem:['fx', 'nuvem'], gelo:['fx', 'gelo'], flecha:['fx', 'flecha'], disparo:['fx', 'flecha'],
+  relampago:['fx', 'relampago'], 'relâmpago':['fx', 'relampago'], cura:['fx', 'cura'], nuvem:['fx', 'nuvem'], gelo:['fx', 'gelo'], flecha:['fx', 'flecha'], disparo:['fx', 'flecha'], onda:['fx', 'onda'], 'onda-trovejante':['fx', 'onda'],
   luz:['luz', 'luz'], dancantes:['luz', 'dancantes'], escuridao:['luz', 'escuridao'], 'escuridão':['luz', 'escuridao'],
   esfera:['area', 'circulo'], circulo:['area', 'circulo'], cone:['area', 'cone'], cubo:['area', 'cubo'], linha:['area', 'linha'] };
 function comandoFx(arg) {
   const [nome, tam] = arg.toLowerCase().split(/\s+/), a = APELIDOS[nome];
-  if (!a) return avisar('Efeitos: fogo, raio, relampago, cura, nuvem, gelo, disparo · Áreas: esfera 20, cone 15, cubo 10, linha 30 · Luzes: luz, dancantes, escuridao');
+  if (!a) return avisar('Efeitos: fogo, raio, relampago, cura, nuvem, gelo, disparo, onda · Áreas: esfera 20, cone 15, cubo 10, linha 30 · Luzes: luz, dancantes, escuridao');
   if (tam && +tam > 0) $('areaTam').value = +tam;
   mirar(a[0], a[1]);
 }
-const DICAS = { area:'arraste na direção da área (esfera: só clique)', fx:'clique onde a magia acontece (raio, relâmpago e disparo: arraste de quem lança até o alvo)', luz:'clique onde fica a luz' };
+const DICAS = { area:'arraste na direção da área (esfera: só clique)', fx:'clique onde a magia acontece (raio, relâmpago, disparo e onda: arraste de quem lança até o alvo)', luz:'clique onde fica a luz' };
 function mirar(tipo, valor) {
   if (!paginaAtual().id) return avisar('Ainda não tem mapa na mesa.');
   mira = { tipo, valor }; $('magia').hidden = true; avisar('');
@@ -1076,7 +1076,7 @@ function concluirMira(a, b) {
     const props = m.valor === 'escuridao' ? { escuro:15 } : { luz: m.valor === 'dancantes' ? [0, 10] : [20, 20] };
     enviar({ op:'add', type:'luz', id:'l-' + crypto.randomUUID().slice(0, 12), props:{ page:pg.id, x:b.x, y:b.y, nome:m.valor, ...props, ...dono } });
   } else {
-    const doisPontos = ['raio', 'relampago', 'flecha'].includes(m.valor);
+    const doisPontos = ['raio', 'relampago', 'flecha', 'onda'].includes(m.valor);
     postar('/fx', { kind:'magia', efeito:m.valor, page:pg.id, ...(doisPontos ? { x:a.x, y:a.y, x2:b.x, y2:b.y } : { x:b.x, y:b.y }) });
   }
 }
@@ -1122,7 +1122,7 @@ function distPes(dx, dy) {                    // mesma regra do MonTT (5 ft por 
   return Math.max(dx, dy) * 5;
 }
 // receitas: duração (ms) e partículas sorteadas uma vez
-const DUR = { golpe:650, flecha:800, fogo:1400, raio:900, relampago:700, cura:1500, nuvem:3200, gelo:1000 };
+const DUR = { onda:900, golpe:650, flecha:800, fogo:1400, raio:900, relampago:700, cura:1500, nuvem:3200, gelo:1000 };
 function novaMagia(m) {
   const n = { flecha:6, fogo:46, cura:34, nuvem:16, gelo:18, raio:18, relampago:0 }[m.efeito] || 0;
   const parts = Array.from({ length:n }, () => ({ a:Math.random() * 6.283, v:.4 + Math.random(), r:Math.random(), d:Math.random() }));
@@ -1174,6 +1174,21 @@ function desenharMagia(c, m, k, s) {
         const a = ang + (pt.a / 6.283 - .5) * .7, d = s * (.25 + (.6 + pt.v * .7) * sai);
         risco(X2 + Math.cos(a) * d, Y2 + Math.sin(a) * d, a, s * (.25 + .5 * (1 - q)), s * (.05 + pt.r * .06), 1 - q);
       }
+    }
+  } else if (m.efeito === 'onda') {               // Onda trovejante: cubo de 15 ft; frentes de choque em zigue-zague saem de quem lança
+    const L = 3 * s, ang = Math.round(Math.atan2(m.y2 - m.y, m.x2 - m.x) / (Math.PI / 2)) * (Math.PI / 2);
+    c.translate(X, Y); c.rotate(ang);
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, s * .9), fl = Math.max(0, 1 - k * 5);
+    g.addColorStop(0, `rgba(255,255,255,${fl})`); g.addColorStop(1, 'rgba(120,170,255,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, s * .9, 0, 7); c.fill();
+    c.shadowColor = '#7ab8ff'; c.shadowBlur = 12;
+    for (let w = 0; w < 3; w++) {
+      const kk = (k - w * .12) / .6; if (kk <= 0 || kk >= 1) continue;
+      const d = L * (1 - (1 - kk) ** 2), al = 1 - kk;
+      c.fillStyle = `rgba(120,170,255,${al * .14})`; c.fillRect(0, -L / 2, d, L);
+      c.strokeStyle = `rgba(200,230,255,${al})`; c.lineWidth = s * .09; c.beginPath();
+      for (let i = 0; i <= 12; i++) { const y = (i / 12 - .5) * L, x = d + (i % 2 ? -1 : 1) * s * .06; i ? c.lineTo(x, y) : c.moveTo(x, y); }
+      c.stroke();
     }
   } else if (m.efeito === 'fogo') {                      // Bola de fogo: clarão de 20 ft e brasas
     const R0 = 4 * s, r = R0 * Math.min(1, k / .25), a = k < .25 ? 1 : 1 - (k - .25) / .75;
@@ -2121,7 +2136,7 @@ $('janela').addEventListener('click', async e => {
       if (esp && gasto >= esp) return avisar(`Sem espaços de ${nv}º círculo. Um descanso longo recupera.`);
       if (esp) mudar({ attrs:{ ['gasto_' + nv]:gasto + 1 } });
     }
-    await cartaoMagia(janela, m);
+    await cartaoMagia(janela, m); if (ehOnda(m.n)) mirar('fx', 'onda');
     if (semDano(m)) return;
     if (m.hit === 'atq') await falarComFicha(`/r ${d20}+@{${conjDe(a)}_mod}+@{prof} ${nome} (ataque mágico)${modo}`);
     if (m.d) await falarComFicha(`/r ${m.d} ${nome}${m.t ? ' ' + m.t : ''}`);
@@ -2350,7 +2365,7 @@ function renderEu() {
           if ((+b2['gasto_' + nv] || 0) >= +b2['esp_' + nv]) return avisar(`Sem espaços de ${nv}º círculo. Um descanso longo recupera.`);
           enviar({ op:'change', id:fid, props:{ attrs:{ ['gasto_' + nv]:(+b2['gasto_' + nv] || 0) + 1 } } });
         }
-        await cartaoMagia(fid, m);
+        await cartaoMagia(fid, m); if (ehOnda(m.n)) mirar('fx', 'onda');
         if (semDano(m)) return;
         if (m.hit === 'atq') await rolarComo(fid, `/r ${d20De(b2)}+@{${conjDe(b2)}_mod}+@{prof} ${m.n} (ataque mágico)`);
         if (m.d) await rolarComo(fid, `/r ${m.d} ${m.n}${m.t ? ' ' + m.t : ''}`);
@@ -2363,6 +2378,7 @@ function renderEu() {
   box.appendChild(ini); ini.hidden = true;               // fica no lugar (escondida) para a aba Iniciativa
   atalhosEu(fid, a);
 }
+const ehOnda = n => /onda trovejante|thunderwave/.test(String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase());
 function golpe(fid, atq) {                              // corpo a corpo: o token "ataca" com um corte; à distância: atira uma flecha
   const efeito = { '':'golpe', dist:'flecha' }[atq.cat || ''];
   if (!efeito) return;                                  // ataque mágico: fica com as animações de magia

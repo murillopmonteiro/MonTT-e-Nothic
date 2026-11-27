@@ -394,7 +394,7 @@ def iniciativa(quem, tid, mod):
                   **({'to': [MESTRE[1]]} if t.get('layer') == 'gm' else {})})
 
 
-MAGIAS = {'fogo', 'raio', 'relampago', 'cura', 'nuvem', 'gelo', 'brilho', 'golpe', 'flecha'}
+MAGIAS = {'fogo', 'raio', 'relampago', 'cura', 'nuvem', 'gelo', 'brilho', 'golpe', 'flecha', 'onda'}
 
 
 def efeito(quem, corpo):
