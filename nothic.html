@@ -320,12 +320,10 @@
   #ini.faixa li b { width:auto; } #ini.faixa li button { display:none; } #ini.faixa .vazio { margin:0; }
   #ini li small { color:var(--dim); font-size:12px; }
 
-  /* Completo: o personagem fica à esquerda, atalhos de rolagem embaixo do mapa */
+  /* Completo: o personagem fica à esquerda */
   body.lay-completo { grid-template:auto 1fr / 300px 1fr 340px; grid-template-areas:"h h h" "e a p"; }
   body.lay-completo #eu { grid-area:e; display:flex; flex-direction:column; gap:16px; padding:16px; overflow:auto; background:var(--panel); border-right:1px solid var(--line); }
   body.lay-completo #eu #ini { padding:0; border:0; }
-  body.lay-completo #atalhos:not(:empty) { display:flex; left:50%; bottom:16px; transform:translateX(-50%); gap:8px; padding:8px; max-width:calc(100% - 32px); flex-wrap:wrap; justify-content:center; }
-  body.lay-completo #atalhos button { height:36px; }
   body.lay-completo #btnConfig { display:grid; }
   body.lay-completo #abas button[data-aba="config"] { display:none; }
   body.lay-completo #board { margin-top:24px; }
@@ -2208,7 +2206,7 @@ palco.addEventListener('pointercancel', largar);
 palco.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); });   // sem a rolagem automática do botão do meio
 /* ---- layouts: o jogador escolhe em Configurações; o mestre usa sempre a mesa do mestre ---- */
 const LAYOUTS = [['padrao', 'Padrão', 'Mapa grande, painel com chat e abas à direita, iniciativa em cima do mapa.', 'p'],
-  ['completo', 'Completo', 'Seu personagem sempre à mostra à esquerda, atalhos de rolagem embaixo do mapa.', 'ep'],
+  ['completo', 'Completo', 'Seu personagem sempre à mostra à esquerda.', 'ep'],
   ['imersivo', 'Imersivo', 'Só o mapa. Personagem, chat e ferramentas flutuam; o painel abre pela barra de baixo.', '']];
 let layoutAtual = '';
 const layoutEscolhido = () => souGM() ? 'mestre' : (LAYOUTS.some(l => l[0] === localStorage.getItem('nothic-layout')) ? localStorage.getItem('nothic-layout') : 'padrao');
