@@ -195,6 +195,9 @@ button,input,select{font:inherit;color:inherit}
       <input type="file" id="wallDirIn" webkitdirectory directory multiple hidden>
       <input type="file" id="propDirIn" webkitdirectory directory multiple hidden>
       <input type="file" id="doorDirIn" webkitdirectory directory multiple hidden>
+      <input type="file" id="wallFileIn" accept="image/png,image/webp" multiple hidden>
+      <input type="file" id="propFileIn" accept="image/png,image/webp" multiple hidden>
+      <input type="file" id="doorFileIn" accept="image/png,image/webp" multiple hidden>
     </div>
   </header>
 
@@ -442,11 +445,12 @@ function avgColor(src){ const c=document.createElement('canvas'); c.width=c.heig
   return '#'+[d[0],d[1],d[2]].map(v=>v.toString(16).padStart(2,'0')).join(''); }
 async function importOne({file,path}){
   const parts=path.replace(/^\/+/,'').split('/'); const fileName=parts.pop(); const cat=parts.pop()||'Imported'; const group=parts.pop()||'';
-  const catId=(group?group+'/':'')+cat, key=('lib:'+catId+'/'+fileName.replace(/\.\w+$/,'')).toLowerCase();
+  const catId=(group?group+'/':'')+cat; let key=('lib:'+catId+'/'+fileName.replace(/\.\w+$/,'')).toLowerCase();
+  if(path.replace(/^\/+/,'').indexOf('/')<0) key=relinkKey('floor',key);
   const bmp=await createImageBitmap(file); const w=bmp.width, h=bmp.height, sc=Math.min(1,settings.libQuality/Math.max(w,h));
   const full=await encodeCanvas(bmp,w*sc,h*sc,.86);
   const thumb=await encodeCanvas(full.canvas,96,96*h/w,.8);
-  const meta={ key, name:prettyName(fileName,cat), file:fileName, cat:prettify(cat), group:prettify(group), catId, w, h, sq:clamp(Math.round(w/300),1,8), color:avgColor(full.canvas), thumb:thumb.blob, bytes:full.blob.size };
+  const meta={ key, name:prettyName(fileName,cat), file:fileName, cat:prettify(cat), group:prettify(group), catId, w, h, sq:clamp(Math.round(w/300),1,8), color:avgColor(full.canvas), thumb:thumb.blob, bytes:full.blob.size, src:path.replace(/^\/+/,'') };
   if(bmp.close) bmp.close();
   await libPut(meta, full.blob);
   const old=thumbUrls.get(key); if(old){ URL.revokeObjectURL(old); thumbUrls.delete(key); }
@@ -537,8 +541,8 @@ async function importWalls(list){
   for(const {file,path} of list){
     const parts=path.replace(/^\/+/,'').split('/'), fileName=parts.pop(), m=WALL_RE.exec(fileName); if(!m) continue;
     const piece=WALL_KEEP[(m[2]+'_'+m[3]+'x'+m[4]).toLowerCase()]; if(!piece) continue;
-    const folder=parts.pop()||'Walls', parent=parts.pop()||'', id=folder+'/'+m[1];
-    let g=styles.get(id); if(!g) styles.set(id,g={prefix:m[1],folder,parent,pieces:{}});
+    const dir=parts.join('/'), folder=parts.pop()||'Walls', parent=parts.pop()||'', id=folder+'/'+m[1];
+    let g=styles.get(id); if(!g) styles.set(id,g={prefix:m[1],folder,parent,pieces:{},src:(dir?dir+'/':'')+m[1]+'_*.png'});
     g.pieces[piece]={file,w:+m[3],h:+m[4]};
   }
   const valid=[...styles.values()].filter(g=>g.pieces.straightC);
@@ -560,13 +564,13 @@ async function importWalls(list){
   toast(quota ? `Browser storage is full — ${n} wall styles imported` : cancelled ? `Import stopped — ${n} wall styles added` : `Imported ${n} wall styles`+(failed?` · ${failed} couldn’t be read`:''));
 }
 async function importWallStyle(g){
-  const key=('lib:'+g.folder+'/'+g.prefix).toLowerCase(), stored={}, imgs={}, dims={};
+  let key=('lib:'+g.folder+'/'+g.prefix).toLowerCase(); const stored={}, imgs={}, dims={}; if(g.src.indexOf('/')<0) key=relinkKey('wall',key);
   for(const [nm,p] of Object.entries(g.pieces)){ stored[nm]={blob:p.file,w:p.w,h:p.h}; imgs[nm]=await createImageBitmap(p.file); dims[nm]=[p.w,p.h]; }
   const skip=new Set(g.folder.toLowerCase().split(/[_\s]+/));
   const name=g.prefix.split('_').filter(t=>!skip.has(t.toLowerCase())).join(' ')||prettify(g.prefix);
   const tc=document.createElement('canvas'); tc.width=tc.height=96; drawWallSample(tc.getContext('2d'),{imgs,dims,loaded:true},96);
   const thumb=await new Promise(res=>tc.toBlob(b=>res(b),'image/png'));
-  const meta={ key, name, cat:prettify(g.folder).replace(/^Wall\s+/i,''), group:prettify(g.parent)||'My walls', catId:g.folder.toLowerCase(), thumb };
+  const meta={ key, name, cat:prettify(g.folder).replace(/^Wall\s+/i,''), group:prettify(g.parent)||'My walls', catId:g.folder.toLowerCase(), thumb, src:g.src };
   let saved=false;
   if(libPersistent){ try{ await idbRun(['wallmeta','wallfull'],'readwrite',t=>{ t.objectStore('wallmeta').put(meta); t.objectStore('wallfull').put(stored,key); }); saved=true; }
     catch(e){ if(e && e.name==='QuotaExceededError') throw e; } }
@@ -636,13 +640,14 @@ function framePosts(img,squares){
 function drawDoorRun(c,s,o,x0,y0,n,d){
   const st=doorStyleFor(map.doorKeys[d.s]||'drawn'), fr=doorStyleFor(map.frameKeys[d.f]||'none',true), vert=o==='v';
   const at=(p,L)=> vert ? [x0, y0+p+L/2] : [x0+p+L/2, y0];
-  const put=(img,cx,cy,L,flip,thick=1)=>{ c.save(); c.translate(cx*s,cy*s); if(vert) c.rotate(Math.PI/2); c.scale(flip&1?-1:1, flip&2?-1:1); c.drawImage(img,-L/2*s,-thick/2*s,L*s,thick*s); c.restore(); };
+  const put=(img,cx,cy,L,flip,thick=1)=>{ c.save(); c.translate(cx*s,cy*s); if(vert) c.rotate(Math.PI/2); c.scale(artFlipX(flip)?-1:1, flip&2?-1:1); c.drawImage(img,-L/2*s,-thick/2*s,L*s,thick*s); c.restore(); };
   // 1. give the doorway back its floor, so wall caps and corner pieces never reach into it
   const half=.24, rx = vert ? x0-half : x0, ry = vert ? y0 : y0-half, rw = vert ? half*2 : n, rh = vert ? n : half*2;
   const cx0=Math.max(0,rx), cy0=Math.max(0,ry), cw_=Math.min(map.w,rx+rw)-cx0, ch_=Math.min(map.h,ry+rh)-cy0;
   if(cw_>0 && ch_>0) c.drawImage(tcan,cx0*TS,cy0*TS,cw_*TS,ch_*TS,cx0*s,cy0*s,cw_*s,ch_*s);
   // 2. the leaves: a thicker board with a shadow so a door never reads as more wall
-  if(st.img){ c.save(); c.shadowColor='rgba(0,0,0,.6)'; c.shadowBlur=Math.max(2,s*.07); c.shadowOffsetY=Math.max(1,s*.02);
+  if(skipLeaves){ /* the Nothic draws the leaves (see doorLeaves) */ }
+  else if(st.img){ c.save(); c.shadowColor='rgba(0,0,0,.6)'; c.shadowBlur=Math.max(2,s*.07); c.shadowOffsetY=Math.max(1,s*.02);
     let p=0, k=0; while(p<n){ const L = st.len===2 && n-p>=2 ? 2 : 1; const [cx,cy]=at(p,L);
       // single leaves side by side: every other leaf is mirrored so a pair meets in the middle with hinges at the outer ends
       put(st.img,cx,cy,L,(d.m||0)^(L===1 && n>1 && k%2===0 ? 1 : 0),1.5); p+=L; k++; }
@@ -660,12 +665,13 @@ function drawnDoor(c,s,cx,cy,vert){ c.save(); c.translate(cx*s,cy*s); if(vert) c
   c.fillStyle='#1c1a1d'; c.fillRect(-.5*s,-.1*s,.12*s,.2*s); c.fillRect(.38*s,-.1*s,.12*s,.2*s);
   c.fillStyle='#8b5a2b'; c.fillRect(-.38*s,-.08*s,.76*s,.16*s); c.strokeStyle='#3a2210'; c.lineWidth=Math.max(1,s*.03); c.strokeRect(-.38*s,-.08*s,.76*s,.16*s);
   c.beginPath(); c.moveTo(0,-.08*s); c.lineTo(0,.08*s); c.stroke(); c.fillStyle='#d9b45a'; circle(c,.26*s,0,s*.025); c.restore(); }
-function drawDoors(c,s){
+let skipLeaves=false;   // true while rendering for the Nothic, which draws the door leaves itself so they can swing open
+function drawDoors(c,s,run=drawDoorRun){
   const W=map.w, H=map.h, same=(a,b)=>a.s===b.s&&a.f===b.f&&(a.m||0)===(b.m||0);
   for(let y=0;y<=H;y++){ let x=0; while(x<W){ if(map.hw[y*W+x]!==2){ x++; continue; } const d=doorAt('h',x,y); let x1=x+1;
-    while(x1<W && map.hw[y*W+x1]===2 && same(doorAt('h',x1,y),d)) x1++; drawDoorRun(c,s,'h',x,y,x1-x,d); x=x1; } }
+    while(x1<W && map.hw[y*W+x1]===2 && same(doorAt('h',x1,y),d)) x1++; run(c,s,'h',x,y,x1-x,d); x=x1; } }
   for(let x=0;x<=W;x++){ let y=0; while(y<H){ if(map.vw[y*(W+1)+x]!==2){ y++; continue; } const d=doorAt('v',x,y); let y1=y+1;
-    while(y1<H && map.vw[y1*(W+1)+x]===2 && same(doorAt('v',x,y1),d)) y1++; drawDoorRun(c,s,'v',x,y,y1-y,d); y=y1; } }
+    while(y1<H && map.vw[y1*(W+1)+x]===2 && same(doorAt('v',x,y1),d)) y1++; run(c,s,'v',x,y,y1-y,d); y=y1; } }
 }
 const DOOR_RE=/^(.+?)_(\d+)x(\d+)$/i;
 async function importDoors(list){
@@ -676,8 +682,9 @@ async function importDoors(list){
     const base=fileName.replace(/\.\w+$/,''), m=DOOR_RE.exec(base); if(!m || +m[3]!==1 || !/^door/i.test(base) || /trapdoor|cellar/i.test(path)) continue;
     const folder=parts.pop()||'Doors', parent=parts.pop()||'';
     const fm=/^Door_Frame_(Double_)?(.+)$/i.exec(m[1]);
-    if(fm){ const id=fm[2].toLowerCase(); let g=frames.get(id); if(!g) frames.set(id,g={stem:fm[2],folder,parent}); g[fm[1]?'double':'single']=file; }
-    else if(+m[2]<=2) doors.push({file,base:m[1],len:+m[2],folder,parent});
+    const src=path.replace(/^\/+/,'');
+    if(fm){ const id=fm[2].toLowerCase(); let g=frames.get(id); if(!g) frames.set(id,g={stem:fm[2],folder,parent,src}); g[fm[1]?'double':'single']=file; if(!fm[1]) g.src=src; }
+    else if(+m[2]<=2) doors.push({file,base:m[1],len:+m[2],folder,parent,src});
   }
   const jobs=[...doors.map(d=>({kind:'door',...d})), ...[...frames.values()].map(f=>({kind:'frame',...f}))];
   if(!jobs.length){ toast('No door images found there — try your Structures/Doors folder'); return; }
@@ -698,7 +705,7 @@ async function importDoorOne(j){
   let key, value, meta, thumbSrc=[];
   const tc=document.createElement('canvas'); tc.width=tc.height=96; const g=tc.getContext('2d'); g.fillStyle='#4a4540'; g.fillRect(0,0,96,96);
   if(j.kind==='door'){
-    key=('lib:door/'+j.folder+'/'+j.base).toLowerCase(); value={img:j.file};
+    key=('lib:door/'+j.folder+'/'+j.base).toLowerCase(); if(j.src.indexOf('/')<0) key=relinkKey('door',key); value={img:j.file};
     const b=await createImageBitmap(j.file), L=j.len, sz=88/L; g.drawImage(b,48-L*sz/2,48-sz/2,L*sz,sz); if(b.close) b.close();
     const skip=new Set(['door','large']); const name=j.base.split('_').filter(t=>!skip.has(t.toLowerCase())).join(' ')||prettify(j.base);
     meta={ key, kind:'door', name, cat:prettify(j.folder), group:prettify(j.parent)||'Doors', catId:('door/'+j.folder).toLowerCase(), len:L };
@@ -707,7 +714,7 @@ async function importDoorOne(j){
     const f=j.single||j.double, n=j.single?2:3, b=await createImageBitmap(f), sz=92/n; g.drawImage(b,48-n*sz/2,48-sz/2,n*sz,sz); if(b.close) b.close();
     meta={ key, kind:'frame', name:prettify(j.stem), cat:'Frames', group:prettify(j.parent)||'Doors', catId:'frame' };
   }
-  meta.thumb=await new Promise(res=>tc.toBlob(res,'image/png'));
+  meta.thumb=await new Promise(res=>tc.toBlob(res,'image/png')); meta.src=j.src;
   let saved=false;
   if(libPersistent){ try{ await idbRun(['doormeta','doorfull'],'readwrite',t=>{ t.objectStore('doormeta').put(meta); t.objectStore('doorfull').put(value,key); }); saved=true; }
     catch(e){ if(e && e.name==='QuotaExceededError') throw e; } }
@@ -735,14 +742,14 @@ function encodeAlpha(src,w,h){ const c=document.createElement('canvas'); c.width
 async function importPropOne({file,path}){
   const parts=path.replace(/^\/+/,'').split('/'), fileName=parts.pop(), cat=parts.pop()||'Imported', group=parts.pop()||'';
   const base=fileName.replace(/\.\w+$/,''), m=PROP_SIZE_RE.exec(base);
-  const key=('lib:'+(group?group+'/':'')+cat+'/'+base).toLowerCase();
+  let key=('lib:'+(group?group+'/':'')+cat+'/'+base).toLowerCase(); if(path.replace(/^\/+/,'').indexOf('/')<0) key=relinkKey('prop',key);
   const bmp=await createImageBitmap(file); const w=bmp.width, h=bmp.height;
   const sw=m ? +m[1] : Math.max(.25,Math.round(w/200*4)/4), sh=m ? +m[2] : Math.max(.25,Math.round(h/200*4)/4);
   const cap=Math.max(512,settings.libQuality), sc=Math.min(1,cap/Math.max(w,h));
   const full = sc<1 ? await encodeAlpha(bmp,w*sc,h*sc) : file;
   const tk=96/Math.max(w,h), thumb=await encodeAlpha(bmp,w*tk,h*tk);
   if(bmp.close) bmp.close();
-  const meta={ key, name:prettyName(base.replace(PROP_SIZE_RE,''),cat), cat:prettify(cat), group:prettify(group)||'My props', catId:((group?group+'/':'')+cat).toLowerCase(), sw, sh, bytes:full.size };
+  const meta={ key, name:prettyName(base.replace(PROP_SIZE_RE,''),cat), cat:prettify(cat), group:prettify(group)||'My props', catId:((group?group+'/':'')+cat).toLowerCase(), sw, sh, bytes:full.size, src:path.replace(/^\/+/,'') };
   let saved=false;
   if(libPersistent){ try{ await idbRun(['propmeta','propfull','propthumb'],'readwrite',t=>{ t.objectStore('propmeta').put(meta); t.objectStore('propfull').put(full,key); t.objectStore('propthumb').put(thumb,key); }); saved=true; }
     catch(e){ if(e && e.name==='QuotaExceededError') throw e; } }
@@ -849,6 +856,9 @@ const PROP_KEYS = Object.keys(PROPS);
 // type is a drawn prop key, or 'lib:…' for an image from the viewer's prop library.
 const LAYERS=[['Ground',0],['Standard',1],['Above walls',2]];
 const propLayer=p=> p.layer ?? (PROPS[p.type] ? PROPS[p.type].layer : 1);
+// luz que o prop emite no Nothic (luz dinâmica): [brilhante, penumbra] em ft; tocha e fogueira já vêm acesas
+const PROP_LUZ={nenhuma:['Nenhuma'],vela:['Vela',5,5],tocha:['Tocha',20,20],fogueira:['Fogueira',20,20],lanterna:['Lanterna',30,30]};
+const propLuz=p=> p.luz || (p.type==='torch' ? 'tocha' : p.type==='campfire' ? 'fogueira' : 'nenhuma');
 const propSize=p=>{ if(PROPS[p.type]) return [1,1]; const m=PLIB.get(p.type)||propInfoCache[p.type]; return m ? [m.sw,m.sh] : [1,1]; };
 const propName=type=> PROPS[type] ? PROPS[type].name : ((PLIB.get(type)||propInfoCache[type]||{}).name || 'Missing prop');
 const propInfoCache={};   // name/size of library props a loaded map uses, for when this browser lacks them
@@ -877,7 +887,7 @@ function shadow(c,rad){ c.fillStyle='rgba(0,0,0,.3)'; ellipse(c,.05,.07,rad,rad)
 function glow(c,rad,col){ const g=c.createRadialGradient(0,0,0,0,0,rad); g.addColorStop(0,col); g.addColorStop(1,'rgba(255,150,60,0)'); c.fillStyle=g; c.fillRect(-rad,-rad,rad*2,rad*2); }
 
 /* ---------- tokens ---------- */
-const KINDS = { hero:{name:'Hero',ring:'#d9a441'}, foe:{name:'Foe',ring:'#c23b2e'}, ally:{name:'Ally',ring:'#5a9ad6'} };
+const KINDS = { hero:{name:'Player',ring:'#d9a441'}, npc:{name:'NPC',ring:'#9b87c9'}, ally:{name:'Ally',ring:'#5a9ad6'}, foe:{name:'Foe',ring:'#c23b2e'} };   // the Nothic shows these as tags
 const SIZES = [ {k:.5,name:'Tiny',n:1,r:.3}, {k:1,name:'Small / Medium',n:1,r:.42}, {k:2,name:'Large',n:2,r:.9}, {k:3,name:'Huge',n:3,r:1.36}, {k:4,name:'Gargantuan',n:4,r:1.82} ];
 const COLORS = ['#b8433a','#c7792b','#c9a227','#5a8f3c','#2f7d7a','#3d6fb3','#6b4fa0','#a34d7c','#5b5550','#e8dfcc'];
 const sizeOf = t => SIZES.find(z=>z.k===t.size) || SIZES[1];
@@ -973,7 +983,7 @@ const TOOLS = [
   { id:'room', key:'O', name:'Room', hint:'Drag to lay a floor and wall it in at once. Add doors with the Door tool.', icon:'<path d="M4 4h16v16H4z"/><path d="M4 4h16v16H4z" stroke-width="3.2" stroke-dasharray="7 4" opacity=".55"/>' },
   'sep',
   { id:'wall', key:'W', name:'Walls', hint:'Drag along grid lines to build walls. Click a single edge to add or remove one.', icon:'<rect x="3" y="5" width="18" height="14"/><path d="M3 9.7h18M3 14.3h18M9 5v4.7M15 5v4.7M6 9.7v4.6M12 9.7v4.6M18 9.7v4.6M9 14.3V19M15 14.3V19"/>' },
-  { id:'door', key:'D', name:'Doors', hint:'Click any grid edge to place a door with the style and frame below. Shift+click a door to flip which side it hinges and swings.', icon:'<path d="M6 21V4h12v17M3 21h18"/><circle cx="14.5" cy="12.5" r=".6" fill="currentColor"/>' },
+  { id:'door', key:'D', name:'Doors', hint:'Click any grid edge to place a door with the style and frame below. R (or Shift+click) over a door turns it: the dashed arc shows which way it opens, here and in the Nothic.', icon:'<path d="M6 21V4h12v17M3 21h18"/><circle cx="14.5" cy="12.5" r=".6" fill="currentColor"/>' },
   { id:'prop', key:'P', name:'Props', hint:'Click to place a prop anywhere — keep holding to slide it into position. Drag the handles to rotate or resize it. <kbd>R</kbd> rotates, <kbd>[ ]</kbd> resizes.', icon:'<path d="M12 2.5a6 6 0 0 1 6 6.2 5 5 0 0 1-6 7.3 5 5 0 0 1-6-7.3 6 6 0 0 1 6-6.2z"/><path d="M12 16v5.5"/>' },
   { id:'stairs', key:'S', name:'Stairs', hint:'Place stairs or ladders that link two floors. A matching stair appears on the other floor. Double-click a stair to go through it.',
     icon:'<path d="M3 20h5v-5h5v-5h5V5h3"/><path d="M3 20V9"/>' },
@@ -981,7 +991,6 @@ const TOOLS = [
   'sep',
   { id:'erase', key:'E', name:'Eraser', hint:'Drag over tokens, props and walls to remove them. Paint terrain to change the ground.', icon:'<path d="M15.5 3.5l5 5-10 10H6l-3-3z"/><path d="M9 10l5 5M10.5 18.5H21"/>' },
   { id:'measure', key:'M', name:'Measure', hint:'Drag to measure distance in feet using the diagonal rule below.', icon:'<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>' },
-  { id:'fog', key:'K', name:'Fog of war', hint:'Paint fog over unexplored areas, then reveal as the party explores.', icon:'<path d="M7 17a4 4 0 0 1-.5-8A6 6 0 0 1 18 10a3.5 3.5 0 0 1 0 7z"/><path d="M4 21h16" opacity=".6"/>' },
 ];
 const TOOL_BY = Object.fromEntries(TOOLS.filter(t=>t!=='sep').map(t=>[t.id,t]));
 
@@ -1001,7 +1010,7 @@ const serialize = () => { const texInfo={}, wallInfo={}; for(const t of TERRAIN)
 function normProps(list){
   return (list||[]).filter(p=>p && (PROPS[p.type] || (typeof p.type==='string' && p.type.startsWith('lib:')))).map(p=>{
     const q={ id:p.id||newId(), type:p.type, cx: p.cx ?? (p.x+.5), cy: p.cy ?? (p.y+.5), rot:+p.rot||0, scale:+p.scale||1 };   // older maps stored x,y squares
-    if(p.flip) q.flip=true; if(p.layer!==undefined) q.layer=p.layer; if(p.link && p.link.to) q.link={to:p.link.to,pair:p.link.pair||null};
+    if(p.flip) q.flip=true; if(p.layer!==undefined) q.layer=p.layer; if(PROP_LUZ[p.luz]) q.luz=p.luz; if(p.link && p.link.to) q.link={to:p.link.to,pair:p.link.pair||null};
     return q; }).filter(p=>isFinite(p.cx)&&isFinite(p.cy));
 }
 // fill in / repair one floor's fields against a blank of the right size
@@ -1025,7 +1034,8 @@ function loadMapObj(o){
     const idx=o.terrainKeys.map((k,i)=>{ const j=TERRAIN.findIndex(t=>t.key===k); if(j>=0) return j;
       return (used.has(i) && typeof k==='string' && k.startsWith('lib:')) ? ensureLibTerrain(k,(o.texInfo||{})[k]) : -1; });
     remap=i=> idx[i]>=0 ? idx[i] : 0; }
-  const { terrainKeys, texInfo, wallInfo, propInfo, settings:_s, ...rest } = o;
+  const { terrainKeys, texInfo, wallInfo, propInfo, settings:_s, assets:_a, ...rest } = o;
+  if(Array.isArray(o.assets)) for(const a of o.assets) if(a && typeof a.key==='string' && a.src) assetSrc[a.key]=a.src;
   if(Array.isArray(o.wallKeys)) for(const k of o.wallKeys) if(typeof k==='string' && k.startsWith('lib:')) ensureWallStyle(k,(wallInfo||{})[k]);
   Object.assign(propInfoCache, propInfo||{});
   map={ ...b, ...rest, ...normLevel(o,b,remap), texScale:{...(o.texScale||{})} };
@@ -1143,13 +1153,6 @@ function drawScene(c, s, opts={}){
   // GM marks (room numbers, doors, encounter markers) never show in Player view
   if(settings.showLabels && settings.fogView!=='player' && (!opts.export || settings.exportLabels || opts.preview)){ drawLabels(c,s); drawStairBadges(c,s); }
   for(const t of map.tokens) drawToken(c,t,t.x,t.y,s,1, !opts.export && sel && sel.type==='token' && sel.id===t.id);
-  if(map.fog.some(v=>v)){
-    const pv = settings.fogView==='player';
-    c.fillStyle= pv ? '#0d0b10' : 'rgba(12,10,16,.58)';
-    c.beginPath(); for(let y=0;y<H;y++)for(let x=0;x<W;x++) if(map.fog[y*W+x]) c.rect(x*s-.5,y*s-.5,s+1,s+1); c.fill();
-    if(!pv){ c.save(); c.clip(); c.strokeStyle='rgba(180,170,200,.12)'; c.lineWidth=Math.max(1,s*.03); c.beginPath();
-      for(let k=-H;k<W;k++){ c.moveTo(k*s,0); c.lineTo((k+H)*s,H*s); } c.stroke(); c.restore(); }
-  }
   c.strokeStyle='rgba(0,0,0,.6)'; c.lineWidth=2; c.strokeRect(0,0,W*s,H*s);
 }
 const LABEL_COLORS={ secret:'#b98cf0', lock:'#f0c878', trap:'#e0735a' };
@@ -1302,6 +1305,7 @@ function drawOverlay(c,s){
   else if(tool==='token'){ const n=SIZES.find(z=>z.k===cur.token.size).n; if(inMap(x,y)) drawToken(c,{...cur.token,name:nextTokenName(cur.token.name)},clamp(x,0,map.w-n),clamp(y,0,map.h-n),s,.5,false); }
   else if(tool==='wall'){ const vx=Math.round(fx), vy=Math.round(fy); if(vx>=0&&vy>=0&&vx<=map.w&&vy<=map.h){ c.fillStyle='#f4d58a'; circle(c,vx*s,vy*s,Math.max(3,s*.09)); } }
   else if(tool==='door'||tool==='erase'){
+    if(tool==='door') drawDoorSwings(c,s);
     if(tool==='erase'){ const t=tokenAt(fx,fy); if(t){ const n=sizeOf(t).n; hl(t.x,t.y,n,n,'#e0735a','rgba(224,115,90,.2)'); return; }
       const p=propAt(fx,fy); if(p){ const {hw,hh}=propFrame(p,s); c.save(); c.translate(p.cx*s,p.cy*s); c.rotate((p.rot||0)*Math.PI/180);
         c.fillStyle='rgba(224,115,90,.2)'; c.fillRect(-hw,-hh,hw*2,hh*2); c.strokeStyle='#e0735a'; c.lineWidth=2; c.strokeRect(-hw,-hh,hw*2,hh*2); c.restore(); return; } }
@@ -1434,7 +1438,8 @@ cv.addEventListener('pointerdown',e=>{
     case 'wall': { const vx=Math.round(fx), vy=Math.round(fy); action={type:'wall',vx,vy,ex:vx,ey:vy,fx,fy}; break; }
     case 'door': { const e2=nearestEdge(fx,fy); if(!e2) break; pushUndo();
       const was=edgeGet(e2), k=doorKey(e2.o,e2.x,e2.y), want=curDoorData(), have=map.doors[k];
-      if(was===2 && e.shiftKey && have){ have.m=((have.m||0)+1)%4; }                      // Shift+click: flip hinge / swing side
+      if(was===2 && e.shiftKey && have){ turnDoorAt(e2.o,e2.x,e2.y); }                    // Shift+click: turn the door (a double door mirrors whole)
+      else if(was===2 && e.altKey && have){ flipArtAt(e2.o,e2.x,e2.y); }                  // Alt+click: mirror only the picture, end to end
       else if(was===2 && have && (have.s!==want.s || have.f!==want.f)){ have.s=want.s; have.f=want.f; }   // restyle
       else if(was===2){ edgeSet(e2,1); delete map.doors[k]; }                            // back to wall
       else { edgeSet(e2,2); map.doors[k]=want; if(!was) (e2.o==='h'?map.hws:map.vws)[edgeIdx(e2)]=curWallIdx(); }
@@ -1530,6 +1535,8 @@ function rotate(dir){
   const step=(settings.rotStep||15)*dir;
   let p=sel&&sel.type==='prop'&&(tool==='select'||tool==='prop'||tool==='stairs')?findSel():null;
   if(!p && (tool==='prop'||tool==='stairs')){ cur.rot=normDeg(cur.rot+step); renderPanel(); draw(); return; }
+  if(tool==='door'){ const e=hover && nearestEdge(hover.fx,hover.fy), d=e && edgeGet(e)===2 && map.doors[doorKey(e.o,e.x,e.y)];
+    if(d){ pushUndo(); turnDoor(d,dir); afterChange(); } else toast('Pare o mouse em cima de uma porta e aperte R'); return; }
   if(!p&&hover) p=propAt(hover.fx,hover.fy);
   if(p){ pushUndo(); p.rot=normDeg((p.rot||0)+step); afterChange(true); }
 }
@@ -1587,11 +1594,6 @@ function renderPanel(){
   }
   if(tool==='prop') h+=propMoveSection();
   if(tool==='stairs'){ const o=findSel(); if(o && sel.type==='prop') h+=propEditor(o); h+=stairsTab(); }
-  if(tool==='fog'){
-    h+=sec('Brush', seg('fogMode',[['hide','Hide'],['reveal','Reveal']],cur.fogMode)+seg('brush',[1,2,3,5].map(n=>[n,`${n*FT} ft`]),cur.brush));
-    h+=sec('Fog shows as', seg('fogView',[['gm','GM view'],['player','Player view']],settings.fogView)+`<p class="hint">Player view makes fog opaque and hides GM marks (room numbers, secret doors, encounter markers). Exported PNGs use the view you pick here.</p>`);
-    h+=`<div class="btnrow"><button class="btn" data-act="fogAll">Fog whole map</button><button class="btn" data-act="fogNone">Clear all fog</button></div>`;
-  }
   if(tool==='token') h+=tokenForm();
   if(tool==='select'){ const o=findSel();
     if(o && sel.type==='token') h+=tokenEditor(o);
@@ -1685,6 +1687,7 @@ function propEditor(o){
     <div class="btnrow"><button class="btn" data-act="rotL" title="Rotate back (Shift R)">↺ ${settings.rotStep}°</button><button class="btn" data-act="rotR" title="Rotate (R)">↻ ${settings.rotStep}°</button>
       <button class="btn" data-act="flipSel" title="Flip (X)">Flip</button><button class="btn" data-act="resetSel" title="Rotation 0°, scale 100%">Reset</button></div>
     <div class="stack" style="gap:6px"><span class="field">Draw order</span>${seg('propLayer',LAYERS.map(([l,v])=>[v,l]),ly)}</div>
+    <div class="stack" style="gap:6px" title="Luz que este prop emite no Nothic, com a luz dinâmica ligada"><span class="field">Luz no Nothic</span>${seg('propLuz',Object.entries(PROP_LUZ).map(([k,[n]])=>[k,n]),propLuz(o))}</div>
     <div class="btnrow"><button class="btn" data-act="frontSel">To front</button><button class="btn" data-act="backSel">To back</button><button class="btn" data-act="dupProp">Duplicate</button><button class="btn danger" data-act="delSel">Remove</button></div>`);
 }
 function propPicker(){
@@ -1745,7 +1748,7 @@ function stairsTab(){
     : '<p class="empty">No stairs on this floor yet.</p>');
   h+=`<div class="stack" id="libSec"><h3>Your stairs</h3>`+(importing
     ? `<div id="libProg" class="stack" style="gap:6px"><div class="bar"><i style="width:${(importing.done/importing.total*100).toFixed(1)}%"></i></div><span class="ptext hint" style="margin:0">Importing…</span><div><button class="btn" data-act="cancelImport">Stop import</button></div></div>`
-    : `<p class="hint" style="margin:0">Import your <b>Stairs_and_Ladders</b> folder. They go into your prop library, and any category with “stairs” or “ladder” in its name shows up here.</p><div class="btnrow"><button class="btn primary" data-act="importProps">Import stairs folder…</button></div>`)+'</div>';
+    : `<p class="hint" style="margin:0">Import your <b>Stairs_and_Ladders</b> folder. They go into your prop library, and any category with “stairs” or “ladder” in its name shows up here.</p><div class="btnrow"><button class="btn primary" data-act="importProps">Import stairs folder…</button><button class="btn" data-act="importPropFiles">Import file…</button></div>`)+'</div>';
   return h;
 }
 function fillStairGrid(){
@@ -1763,7 +1766,7 @@ function propLibrarySection(){
   } else {
     h+= PLIB.size ? `<p class="hint" style="margin:0">${PLIB.size.toLocaleString()} props in ${cats.length} categories · ${mb} MB saved in this browser.</p>`
       : `<p class="hint" style="margin:0">Import transparent PNGs — furniture, trees, decor. A size in the name like <code>Table_Round_2x2.png</code> sets the footprint; otherwise 200 px = one square. Each folder becomes a category.</p>`;
-    h+=`<div class="btnrow"><button class="btn primary" data-act="importProps">Import prop folder…</button></div>`;
+    h+=`<div class="btnrow"><button class="btn primary" data-act="importProps">Import prop folder…</button><button class="btn" data-act="importPropFiles">Import file…</button></div>`;
     if(settings.propCat.startsWith('lib:')){ const c=cats.find(c=>'lib:'+c.id===settings.propCat);
       if(c) h+=`<div class="btnrow" id="propDelRow"><button class="btn danger" data-act="delPropCat">Remove “${esc(c.cat)}” (${c.count})</button></div>`; }
     if(!libPersistent) h+=`<p class="hint" style="margin:0;color:#f0a896">This browser won’t let the page store files, so imported props last only until you close it.</p>`;
@@ -1784,7 +1787,7 @@ function doorPicker(){
     <label class="field">Category<select id="doorCat">${opts}</select></label>
     <div id="doorRecent"></div><div class="sw-grid" id="doorGrid"></div>
     <label class="field">Frame<select id="doorFrame">${fopts}</select></label>
-    <p class="hint" style="margin:0">Click a wall or an open edge to place a door; click it again to restyle it, or to turn it back into wall. <kbd>Shift</kbd>+click flips it. Two doors side by side join into a double door.</p></div>`;
+    <p class="hint" style="margin:0">Click a wall or an open edge to place a door; click it again to restyle it, or to turn it back into wall. <kbd>Shift</kbd>+click turns it (a double door flips to open the other way). <kbd>Alt</kbd>+click mirrors only the picture end to end (moves the handle), the swing stays. Two doors side by side join into a double door.</p></div>`;
 }
 function doorItems(){ const c=settings.doorCat;
   if(c==='drawn') return ['drawn'];
@@ -1814,7 +1817,7 @@ function doorLibrarySection(){
   } else {
     h+= DLIB.size ? `<p class="hint" style="margin:0">${nd} doors and ${nf} frames saved in this browser.</p>`
       : `<p class="hint" style="margin:0">Import your <b>Doors</b> folder. Door leaves (<code>Door_…_1x1</code>, <code>Door_Large_…_2x1</code>) and frames (<code>Door_Frame_…</code>) are picked up; trapdoors and cellar doors lie on the floor, so import those as props.</p>`;
-    h+=`<div class="btnrow"><button class="btn primary" data-act="importDoors">Import door folder…</button>${DLIB.size?'<span id="doorDelRow"><button class="btn danger" data-act="delDoors">Remove all</button></span>':''}</div>`;
+    h+=`<div class="btnrow"><button class="btn primary" data-act="importDoors">Import door folder…</button><button class="btn" data-act="importDoorFiles">Import file…</button>${DLIB.size?'<span id="doorDelRow"><button class="btn danger" data-act="delDoors">Remove all</button></span>':''}</div>`;
   }
   return h+'</div>';
 }
@@ -1874,7 +1877,7 @@ function wallLibrarySection(){
   } else {
     h+= WLIB.size ? `<p class="hint" style="margin:0">${WLIB.size.toLocaleString()} wall styles in ${cats.length} categories, saved in this browser.</p>`
       : `<p class="hint" style="margin:0">Import a modular wall kit — files named like <code>Wall_Stone_Earthy_A_Straight_C_1x1.png</code>. Pick your whole <b>Walls_and_Curbs</b> folder; only the pieces the map needs are kept, everything else is skipped.</p>`;
-    h+=`<div class="btnrow"><button class="btn primary" data-act="importWalls">Import wall folder…</button></div>`;
+    h+=`<div class="btnrow"><button class="btn primary" data-act="importWalls">Import wall folder…</button><button class="btn" data-act="importWallFiles" title="Pick the pieces of one wall (at least its Straight_C_1x1)">Import files…</button></div>`;
     if(settings.wallCat.startsWith('lib:')){ const c=cats.find(c=>'lib:'+c.id===settings.wallCat);
       if(c) h+=`<div class="btnrow" id="wallDelRow"><button class="btn danger" data-act="delWallCat">Remove “${esc(c.cat)}” (${c.count})</button></div>`; }
     if(!libPersistent) h+=`<p class="hint" style="margin:0;color:#f0a896">This browser won’t let the page store files, so imported walls last only until you close it.</p>`;
@@ -1913,8 +1916,8 @@ function tokenEditor(o){
       return i>=0 ? `<button class="btn primary" data-act="takeStairs">Take the stairs to ${esc(map.levels[i].name)}</button>` : ''; })()}
     <div class="btnrow"><button class="btn" data-act="dupSel">Duplicate</button><button class="btn danger" data-act="delSel">Remove</button></div>`); }
 function tokenList(){ if(!map.tokens.length) return sec('On the map','<p class="empty">No tokens yet. Use the Tokens tool (T) to add some.</p>');
-  const order={hero:0,ally:1,foe:2}; const list=[...map.tokens].sort((a,b)=>(order[a.kind]-order[b.kind])||a.name.localeCompare(b.name,undefined,{numeric:true}));
-  return sec(`On the map · ${map.tokens.length}`,`<div class="tlist">${list.map(t=>`<div class="titem ${sel&&sel.id===t.id?'on':''}" data-tok="${t.id}"><span class="dot" style="background:${t.color};--ring:${KINDS[t.kind].ring}"></span><span class="nm">${esc(t.name)}</span><span class="meta">${colName(t.x)}${t.y+1}</span><button class="x" data-del="${t.id}" aria-label="Remove ${esc(t.name)}">×</button></div>`).join('')}</div>`); }
+  const order={hero:0,ally:1,npc:2,foe:3}; const list=[...map.tokens].sort((a,b)=>(order[a.kind]-order[b.kind])||a.name.localeCompare(b.name,undefined,{numeric:true}));
+  return sec(`On the map · ${map.tokens.length}`,`<div class="tlist">${list.map(t=>`<div class="titem ${sel&&sel.id===t.id?'on':''}" data-tok="${t.id}"><span class="dot" style="background:${t.color};--ring:${(KINDS[t.kind]||KINDS.foe).ring}"></span><span class="nm">${esc(t.name)}</span><span class="meta">${colName(t.x)}${t.y+1}</span><button class="x" data-del="${t.id}" aria-label="Remove ${esc(t.name)}">×</button></div>`).join('')}</div>`); }
 /* ---------- Random dungeon generator ----------
    Follows the dice mechanics of the DMG's Appendix A (random dungeons): starting area, passages, passage
    width, doors, what lies beyond doors, chambers, chamber exits, stairs and chamber state, with the same
@@ -2474,6 +2477,7 @@ panel.addEventListener('click',e=>{
     else if(n==='dgSize'){ settings.dgSize=v; autosave(); }
     else if(n==='dgWhere'){ settings.dgWhere=v; autosave(); }
     else if(n==='propLayer'){ const o=findSel(); if(o && sel.type==='prop'){ pushUndo(); o.layer=+v; afterChange(); } }
+    else if(n==='propLuz'){ const o=findSel(); if(o && sel.type==='prop'){ pushUndo(); o.luz=v; afterChange(); } }
     else if(n==='texScale'){ pushUndo(); map.texScale[TERRAIN[cur.terrain].key]=+v; rebuildTerrain(); afterChange(); }
     renderPanel(); draw(); return; }
   const cp=b.closest('[data-colors]'); if(cp){ if(cp.dataset.colors==='new') cur.token.color=b.dataset.v; else { const o=findSel(); if(o){ pushUndo(); o.color=b.dataset.v; afterChange(); } } renderPanel(); draw(); return; }
@@ -2491,8 +2495,6 @@ panel.addEventListener('click',e=>{
   else if(act==='confirmDelPropCat'){ const id=settings.propCat.slice(4), keys=[...PLIB.values()].filter(m=>m.catId===id).map(m=>m.key);
     propDelete(keys).then(()=>{ settings.propRecent=(settings.propRecent||[]).filter(k=>!keys.includes(k)); if(keys.includes(cur.prop)) cur.prop='tree'; settings.propCat='drawn'; renderPanel(); draw(); toast(`Removed ${keys.length} props`); }); }
   else if(act==='dupSel'&&o){ pushUndo(); const n=sizeOf(o).n; const t={...o,id:newId(),name:nextTokenName(o.name),x:clamp(o.x+n,0,map.w-n)}; map.tokens.push(t); sel={type:'token',id:t.id}; afterChange(true); }
-  else if(act==='fogAll'){ pushUndo(); map.fog.fill(1); afterChange(); }
-  else if(act==='fogNone'){ pushUndo(); map.fog.fill(0); afterChange(); }
   else if(act==='resize'){ resizeMap(+$('mapW').value,+$('mapH').value); }
   else if(act==='new'){ confirmRow('new'); }
   else if(act==='sample'){ confirmRow('sample'); }
@@ -2534,6 +2536,9 @@ panel.addEventListener('click',e=>{
   else if(act==='importImgs'){ $('imgIn').click(); }
   else if(act==='importWalls'){ $('wallDirIn').click(); }
   else if(act==='importDoors'){ $('doorDirIn').click(); }
+  else if(act==='importPropFiles'){ $('propFileIn').click(); }
+  else if(act==='importWallFiles'){ $('wallFileIn').click(); }
+  else if(act==='importDoorFiles'){ $('doorFileIn').click(); }
   else if(act==='restyleDoors'){ pushUndo(); const d=curDoorData(); for(const [k,v] of Object.entries(map.doors)){ v.s=d.s; v.f=d.f; }
     const W=map.w; map.hw.forEach((v,i)=>{ if(v===2){ const k=doorKey('h',i%W,Math.floor(i/W)); if(!map.doors[k]) map.doors[k]={...d}; } });
     map.vw.forEach((v,i)=>{ if(v===2){ const k=doorKey('v',i%(W+1),Math.floor(i/(W+1))); if(!map.doors[k]) map.doors[k]={...d}; } });
@@ -2590,6 +2595,9 @@ $('floors').addEventListener('click',e=>{ const b=e.target.closest('button'); if
 $('doorDirIn').addEventListener('change',e=>{ const l=filesFromInput(e.target); e.target.value=''; if(l.length) importDoors(l); });
 $('propDirIn').addEventListener('change',e=>{ const l=filesFromInput(e.target); e.target.value=''; if(l.length) importProps(l); });
 $('wallDirIn').addEventListener('change',e=>{ const l=filesFromInput(e.target); e.target.value=''; if(l.length) importWalls(l); });
+$('propFileIn').addEventListener('change',e=>{ const l=filesFromInput(e.target); e.target.value=''; if(l.length) importProps(l); });
+$('wallFileIn').addEventListener('change',e=>{ const l=filesFromInput(e.target); e.target.value=''; if(l.length) importWalls(l); });
+$('doorFileIn').addEventListener('change',e=>{ const l=filesFromInput(e.target); e.target.value=''; if(l.length) importDoors(l); });
 function filesFromInput(input){ return [...input.files].map(f=>({file:f,path:f.webkitRelativePath||f.name})); }
 $('dirIn').addEventListener('change',e=>{ const l=filesFromInput(e.target); e.target.value=''; if(l.length) importFiles(l); });
 $('imgIn').addEventListener('change',e=>{ const l=filesFromInput(e.target); e.target.value=''; if(l.length) importFiles(l); });
@@ -2631,9 +2639,11 @@ $('zoomIn').onclick=()=>zoomAt(cw/2,ch/2,1.25); $('zoomOut').onclick=()=>zoomAt(
 const fileBase=()=> (map.name||'battle-map').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').toLowerCase()||'battle-map';
 let dlPromise=null;
 function getDownloads(){ if(!dlPromise) dlPromise = (window.claude && window.claude.use) ? window.claude.use('downloads').catch(()=>null) : Promise.resolve(null); return dlPromise; }
+function saveLink(filename,data){ try{ const u=URL.createObjectURL(data instanceof Blob ? data : new Blob([data],{type:'text/plain'})), a=document.createElement('a');
+  a.href=u; a.download=filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),5000); toast('Saved '+filename); return true; }catch(e){ return false; } }
 async function offer(filename,data,fallback){
   const dl=await getDownloads();
-  if(!dl){ fallback(); return; }
+  if(!dl){ if(!window.claude && saveLink(filename,data)) return; fallback(); return; }
   try{ await dl.save({filename,data}); toast('Saved '+filename); }
   catch(err){ const c=err&&err.code; if(c==='declined') toast('Save cancelled'); else if(c==='rate_limited') toast('A save prompt is already open'); else fallback(); }
 }
@@ -2652,29 +2662,86 @@ async function sendToTable(){
   if(!MESA_Q){ toast('Abra o MonTT pelo link de mestre que o py nothic.py mostra'); return; }
   const s=settings.exportPx||100, c=document.createElement('canvas'); c.width=map.w*s; c.height=map.h*s;
   const toks=map.tokens, fv=settings.fogView, fg=map.fog;
-  map.tokens=[]; settings.fogView='player'; map.fog=new Array(fg.length).fill(0);
-  try{ drawScene(c.getContext('2d'),s,{export:true}); } finally { map.tokens=toks; settings.fogView=fv; map.fog=fg; }
+  map.tokens=[]; settings.fogView='player'; map.fog=new Array(fg.length).fill(0); skipLeaves=true;
+  try{ drawScene(c.getContext('2d'),s,{export:true}); } finally { map.tokens=toks; settings.fogView=fv; map.fog=fg; skipLeaves=false; }
   const blob=await new Promise(r=>c.toBlob(r,'image/webp',.9));
   // só as paredes (e o que fica acima delas): a mesa desenha isto por cima dos tokens
   const ct=document.createElement('canvas'); ct.width=c.width; ct.height=c.height; const xt=ct.getContext('2d');
-  drawWalls(xt,s); for(const p of propOrder()) if(propLayer(p)>=2) drawProp(xt,p,s,1);
+  skipLeaves=true; try{ drawWalls(xt,s); } finally { skipLeaves=false; } for(const p of propOrder()) if(propLayer(p)>=2) drawProp(xt,p,s,1);
   const blobTopo=await new Promise(r=>ct.toBlob(r,'image/webp',.9));
   try{
     toast('Enviando para o Nothic…');
-    const {url}=await mesaPost('/upload',blob,'image/webp'), {url:topo}=await mesaPost('/upload',blobTopo,'image/webp');
+    const {url}=await mesaPost('/upload',blob,'image/webp'), {url:topo}=await mesaPost('/upload',blobTopo,'image/webp'), folhas=await doorLeaves(s);
     const lv=map.levels[map.level], page=levelPage();
     const name=map.levels.length>1 ? map.name+' · '+lv.name : map.name;
-    await mesaOp({op:'add',type:'page',id:page,merge:true,props:{name,w:map.w,h:map.h,img:url,topo,diag:settings.diag,...mesaMapa()}});
-    await mesaOp({op:'add',type:'campaign',id:'mesa',props:{page}});
+    // luzes dos props vão dentro da página: reenviar troca a lista inteira (o que o mestre apagou fica em pg.apagadas)
+    const luzes=map.props.filter(p=>propLuz(p)!=='nenhuma').map(p=>{ const [nome,b,d]=PROP_LUZ[propLuz(p)]; return {id:p.id,nome,x:p.cx,y:p.cy,luz:[b,d]}; });
+    await mesaOp({op:'add',type:'page',id:page,merge:true,props:{name,w:map.w,h:map.h,img:url,topo,folhas,luzes,diag:settings.diag,...mesaMapa()}});
+    await mesaOp({op:'add',type:'campaign',id:'mesa',merge:true,props:{page}});   // merge: não apaga iniciativa nem o andar de cada jogador
     await Promise.all(toks.map(t=>{ const z=sizeOf(t);
       return mesaOp({op:'add',type:'token',id:'k-'+t.id,keep:true,props:{page,x:t.x,y:t.y,n:z.n,r:z.r,name:t.name,kind:t.kind,color:t.color,owner:[]}}); }));
     mesaPage=page; mesaFog=JSON.stringify(mesaMapa());
-    toast('Mapa enviado. A névoa agora segue sozinha para o Nothic');
+    toast('Mapa enviado. A névoa você controla no Nothic (aba Mapa)');
   }catch(err){ toast(String(err.message)==='403' ? 'O link do mestre não confere: use o que o py nothic.py mostra' : 'Não deu: o py nothic.py está rodando?'); }
 }
-// o que a mesa precisa do mapa além da imagem: névoa, paredes e portas (luz dinâmica)
-function mesaMapa(){ return {fog:map.fog.slice(), hw:map.hw.slice(), vw:map.vw.slice()}; }
-// depois do primeiro envio, cada mudança de névoa, parede ou porta neste andar vai para a mesa
+// cada folha de porta vira um sprite próprio: a mesa gira a folha na dobradiça quando a porta abre
+// cada folha de porta: onde fica, de que lado é a dobradiça e para que lado abre (a mesma regra de drawDoorRun)
+// hinge +1: dobradiça na ponta +x da folha (a imagem sem espelho). side +1: abre para +y local, o lado em que
+// a dobradiça aparece na imagem (no mapa: para baixo se a porta é horizontal, para a esquerda se é vertical)
+function doorLeafGeom(){
+  const runs=[]; drawDoors(null,1,(c,s_,o,x0,y0,n,d)=>runs.push({o,x0,y0,n,d}));
+  const out=[];
+  for(const {o,x0,y0,n,d} of runs){ const st=doorStyleFor(map.doorKeys[d.s]||'drawn');
+    let p=0, k=0; while(p<n){ const L = st.img && st.len===2 && n-p>=2 ? 2 : 1;
+      const flip=(d.m||0)^(L===1 && n>1 && k%2===0 ? 1 : 0);
+      const ks=[]; for(let q=p;q<p+L;q++) ks.push(o==='h' ? `h:${x0+q}:${y0}` : `v:${x0}:${y0+q}`);
+      out.push({ks,o,L,st,s:d.s,flip,hinge:flip&1 ? -1 : 1,side:flip&2 ? -1 : 1,x:o==='h'?x0+p+L/2:x0,y:o==='h'?y0:y0+p+L/2});
+      p+=L; k++; } }
+  return out;
+}
+// as setas de "para onde abre", só com a ferramenta de porta
+function drawDoorSwings(c,s){
+  c.save(); c.strokeStyle='#f4d58a'; c.lineWidth=Math.max(1.5,s*.04); c.setLineDash([s*.08,s*.06]);
+  for(const f of doorLeafGeom()){ const hx=f.hinge*f.L/2, R=f.L*s, a0=f.hinge>0?Math.PI:0, a1=f.side>0?Math.PI/2:-Math.PI/2;
+    let dif=a1-a0; while(dif>Math.PI) dif-=2*Math.PI; while(dif<=-Math.PI) dif+=2*Math.PI;
+    c.save(); c.translate(f.x*s,f.y*s); if(f.o==='v') c.rotate(Math.PI/2);
+    c.beginPath(); c.arc(hx*s,0,R,a0,a1,dif<0); c.lineTo(hx*s,0); c.stroke(); c.restore(); }
+  c.restore();
+}
+// Girar a porta: a dobradiça passa pelas 4 posições (direita-baixo, esquerda-baixo, esquerda-cima, direita-cima)
+const DOOR_TURN=[0,1,3,2];
+function artFlipX(f){ return !!(f&1) !== !!(f&4); }   // (function: o boot desenha antes desta linha) a imagem espelha de ponta a ponta pelo giro (bit 1) ou só a arte (bit 4)
+// m: bits 1 e 2 espelham a imagem e o giro juntos; bit 4 espelha só a imagem de ponta a ponta (o giro fica),
+// para quando a arte tem a maçaneta na ponta onde o MonTT põe a dobradiça
+function turnDoor(d,dir){ const m=d.m||0; d.m=(m&4)|DOOR_TURN[(DOOR_TURN.indexOf(m&3)+dir+4)%4]; }
+// as folhas da mesma porta (lado a lado, mesma regra de drawDoors): mexer numa folha só desmancharia a porta dupla
+function doorRunAt(o,x,y){
+  const d0=map.doors[doorKey(o,x,y)], same=d=>d&&d.s===d0.s&&d.f===d0.f&&(d.m||0)===(d0.m||0);
+  const isDoor=i=> o==='h' ? i>=0&&i<map.w&&map.hw[y*map.w+i]===2 : i>=0&&i<map.h&&map.vw[i*(map.w+1)+x]===2;
+  const key=i=> o==='h' ? doorKey(o,i,y) : doorKey(o,x,i), i0=o==='h'?x:y, run=[d0];
+  for(const dir of [-1,1]) for(let i=i0+dir; isDoor(i) && same(map.doors[key(i)]); i+=dir) run.push(map.doors[key(i)]);
+  return run;
+}
+// Shift+clique: a simples gira pelas 4 posições; a dupla espelha inteira, abrindo para o outro lado
+function turnDoorAt(o,x,y){ const run=doorRunAt(o,x,y); if(run.length===1) turnDoor(run[0],1); else for(const d of run) d.m=(d.m||0)^2; }
+// Alt+clique: espelha só a imagem, de ponta a ponta (a maçaneta troca de ponta; o arco de abertura fica)
+function flipArtAt(o,x,y){ for(const d of doorRunAt(o,x,y)) d.m=(d.m||0)^4; }
+async function doorLeaves(s){
+  const sprites=new Map(), out=[];
+  for(const {ks,o,L,st,s:ds,flip,hinge,side,x,y} of doorLeafGeom()){ const id=ds+'|'+L+'|'+flip;
+    if(!sprites.has(id)){ const c=document.createElement('canvas'); c.width=Math.round((L+.5)*s); c.height=2*s; const g=c.getContext('2d');
+      g.translate(c.width/2,c.height/2); g.shadowColor='rgba(0,0,0,.6)'; g.shadowBlur=Math.max(2,s*.07); g.shadowOffsetY=Math.max(1,s*.02);
+      if(st.img){ g.scale(artFlipX(flip)?-1:1, flip&2?-1:1); g.drawImage(st.img,-L/2*s,-.75*s,L*s,1.5*s); } else drawnDoor(g,s,0,0,false);
+      sprites.set(id,new Promise(r=>c.toBlob(r,'image/webp',.9)).then(b=>mesaPost('/upload',b,'image/webp')).then(j=>j.url)); }
+    // no Nothic a folha gira swing×90° (CSS, horário) na dobradiça: -hinge×side leva a ponta livre para o lado "side"
+    // side vai junto: é por ele que a mesa sabe que este envio já usa a conta certa
+    out.push({ks,o,L,w:L+.5,h:2,hinge,side,swing:-hinge*side,x,y,sprite:id}); }
+  const urls=new Map(await Promise.all([...sprites].map(async([id,pr])=>[id,await pr])));
+  return out.map(({sprite,...f})=>({...f,img:urls.get(sprite)}));
+}
+// o que a mesa precisa do mapa além da imagem: paredes e portas (luz dinâmica). A névoa é do Nothic.
+function mesaMapa(){ return {hw:map.hw.slice(), vw:map.vw.slice()}; }
+// depois do primeiro envio, cada mudança de parede ou porta neste andar vai para a mesa
 // ponytail: a imagem não muda sozinha; parede nova aparece no mapa da mesa só ao reenviar
 function syncFog(){
   if(!mesaPage || levelPage()!==mesaPage) return;
@@ -2690,11 +2757,44 @@ function exportPNG(){
 };
 // the file carries the map plus the display settings that affect how it looks
 const FILE_SETTINGS=['grid','names','diag','fogView','exportPx'];
-function saveToFile(){ const o=JSON.parse(serialize()); o.settings=Object.fromEntries(FILE_SETTINGS.map(k=>[k,settings[k]])); const data=JSON.stringify(o);
-  offer(fileBase()+'.flagstone.json',data,()=>{ try{ navigator.clipboard.writeText(data).then(()=>toast('Saving files isn’t available here — map JSON copied to clipboard'),()=>toast('Saving files isn’t available in this view')); }catch(e){ toast('Saving files isn’t available in this view'); } }); }
+// every imported asset the map uses, on all floors, with the path it was imported from (relative to the folder picked)
+const assetSrc={};   // paths carried in by an opened map file, for assets missing from this browser's library
+function usedAssets(){
+  const out=new Map(), add=(kind,key,meta)=>{ if(typeof key!=='string' || !key.startsWith('lib:') || out.has(kind+key)) return;
+    out.set(kind+key,{ kind, key, name:(meta&&meta.name)||(propInfoCache[key]&&propInfoCache[key].name)||prettify(key.split('/').pop()), src:(meta&&meta.src)||assetSrc[key]||'', inLib:!!meta }); };
+  for(const d of allLevelData()){
+    for(const i of new Set(d.terrain)){ const t=TERRAIN[i]; if(t) add('floor',t.key,LIB.get(t.key)); }
+    for(const [a,b] of [['hw','hws'],['vw','vws']]) d[a].forEach((v,i)=>{ if(v===1){ const k=map.wallKeys[d[b][i]]; add('wall',k,WLIB.get(k)); } });
+    for(const x of Object.values(d.doors||{})){ const k=map.doorKeys[x.s], f=map.frameKeys[x.f]; add('door',k,DLIB.get(k)); add('door',f,DLIB.get(f)); }
+    for(const p of d.props) add('prop',p.type,PLIB.get(p.type));
+  }
+  return [...out.values()];
+}
+function assetListText(list){
+  const L=['# Assets de '+(map.name||'mapa'),'','Salvo em '+new Date().toLocaleString('pt-BR')+'. Os caminhos começam na pasta que você escolheu ao importar.',''];
+  for(const [k,t] of [['floor','Chãos'],['wall','Paredes'],['door','Portas e batentes'],['prop','Props']]){ const xs=list.filter(a=>a.kind===k); if(!xs.length) continue;
+    L.push('## '+t,''); for(const a of xs) L.push('- **'+a.name+'**: '+(a.src ? '`'+a.src+'`' : 'caminho desconhecido (importado antes de o MonTT guardar caminhos); procure por `'+a.key.slice(4)+'`')+(a.inLib?'':' (não está na biblioteca deste navegador)'));
+    L.push(''); }
+  if(!list.length) L.push('Este mapa não usa nenhum asset importado.');
+  return L.join('\n');
+}
+function showMissingAssets(list){ const m=document.createElement('div'); m.className='modal';
+  m.innerHTML=`<div class="card"><div class="row" style="align-items:center"><strong style="font-family:var(--display);font-size:18px">Faltam ${list.length} asset${list.length>1?'s':''} na biblioteca</strong><button class="btn" style="flex:none" data-x>Fechar</button></div>
+    <p class="hint" style="margin:0">Este mapa usa estes itens, mas eles não estão na biblioteca deste navegador. Importe cada um de novo (pasta ou arquivo) e eles voltam ao mapa.</p>
+    <div style="max-height:50vh;overflow:auto;font-size:13px">${list.map(a=>`<div style="padding:3px 0"><b>${esc(a.name)}</b> <span class="meta">${esc(a.kind)}</span><br><code>${esc(a.src||('?/'+a.key.slice(4)))}</code></div>`).join('')}</div>
+    <div class="btnrow"><button class="btn" data-md>Baixar lista (.md)</button></div></div>`;
+  m.addEventListener('click',e=>{ if(e.target.closest('[data-md]')){ offer(fileBase()+'-assets.md',assetListText(usedAssets()),()=>toast('Saving files isn’t available here')); return; }
+    if(e.target===m||e.target.closest('[data-x]')) m.remove(); }); document.body.appendChild(m); }
+// a single file carries no folder, so its key can't match the map's: if the map is missing an asset with the same file name, take its key
+function relinkKey(kind,key){ const tail='/'+key.split('/').pop(); const hit=usedAssets().find(a=>a.kind===kind && !a.inLib && a.key.endsWith(tail)); return hit ? hit.key : key; }
+async function saveToFile(){ const o=JSON.parse(serialize()); o.settings=Object.fromEntries(FILE_SETTINGS.map(k=>[k,settings[k]])); const list=usedAssets();
+  o.assets=list.map(({kind,key,name,src})=>({kind,key,name,src})); const data=JSON.stringify(o);
+  await offer(fileBase()+'.flagstone.json',data,()=>{ try{ navigator.clipboard.writeText(data).then(()=>toast('Saving files isn’t available here — map JSON copied to clipboard'),()=>toast('Saving files isn’t available in this view')); }catch(e){ toast('Saving files isn’t available in this view'); } }); 
+  offer(fileBase()+'-assets.md',assetListText(list),()=>{}); }
 $('fileIn').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) openMapFile(f); };
 async function openMapFile(f){
-  try{ const o=JSON.parse(await f.text()); const snap=serialize(); loadMapObj(o); if(o.settings) for(const k of FILE_SETTINGS) if(k in o.settings) settings[k]=o.settings[k]; undoStack.push(snap); redoStack.length=0; sel=null; rebuildTerrain(); fit(); afterChange(true); toast('Opened '+map.name); }
+  try{ const o=JSON.parse(await f.text()); const snap=serialize(); loadMapObj(o); if(o.settings) for(const k of FILE_SETTINGS) if(k in o.settings) settings[k]=o.settings[k]; undoStack.push(snap); redoStack.length=0; sel=null; rebuildTerrain(); fit(); afterChange(true); toast('Opened '+map.name);
+    const miss=usedAssets().filter(a=>!a.inLib); if(miss.length) showMissingAssets(miss); }
   catch(err){ toast('That file isn’t a MonTT Maker map (.json)'); } };
 function showImage(url){ const m=document.createElement('div'); m.className='modal';
   m.innerHTML=`<div class="card"><div class="row" style="align-items:center"><strong style="font-family:var(--display);font-size:18px">Your map image</strong><button class="btn" style="flex:none">Close</button></div><p class="hint" style="margin:0">Right-click (or long-press) the image and choose “Save image”.</p><img alt="Exported battle map" src="${url}"></div>`;

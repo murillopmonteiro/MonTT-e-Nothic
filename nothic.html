@@ -37,6 +37,8 @@
   /* camadas: áreas (1) < tokens (2) < os meus/da vez < escuro da luz dinâmica (4) < névoa do mestre (5) < efeitos (8) < portas (9) */
   #areas { z-index:1; } #topo { z-index:4; } #escuro { z-index:5; } #fog { z-index:6; } #fx { z-index:8; }
   #topo { position:absolute; inset:0; pointer-events:none; background-size:100% 100%; }   /* paredes por cima dos tokens */
+  #folhas { position:absolute; inset:0; pointer-events:none; z-index:4; }   /* folhas das portas: giram na dobradiça ao abrir */
+  .folha { position:absolute; } .folha img { position:absolute; inset:0; width:100%; height:100%; transition:transform .45s ease; }
   .tok { position:absolute; z-index:2; border-radius:50%; display:grid; place-items:center; font-weight:700; user-select:none;
          border:3px solid #0009; box-shadow:0 2px 6px #000a; transition:left .12s linear, top .12s linear; }
   .tok { cursor:default; } .tok.mexe { cursor:grab; }
@@ -50,7 +52,7 @@
   .tok.img { border:0; border-radius:0; box-shadow:none; filter:drop-shadow(0 2px 4px #000a); }   /* modelo com PNG transparente */
   .tok.img.meu { box-shadow:none; filter:drop-shadow(0 0 2px #f4d58a) drop-shadow(0 2px 4px #000a); }
   .tok.img.davez { box-shadow:none; filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 10px #f4d58a); }
-  .tok.hero { border-color:#e8c46a; } .tok.foe { border-color:#c94a3a; } .tok.ally { border-color:#5fa8e0; }
+  .tok.hero { border-color:#e8c46a; } .tok.foe { border-color:#c94a3a; } .tok.ally { border-color:#5fa8e0; } .tok.npc { border-color:#b9a7e0; }
   .tok span { position:absolute; top:100%; margin-top:3px; white-space:nowrap; font-size:11px; font-weight:600; background:#141217d0; padding:1px 6px; border-radius:4px; }
   #board.zoomando .tok { transition:none; }
   .porta { position:absolute; z-index:9; width:18px; height:18px; margin:-9px 0 0 -9px; padding:0; border-radius:50%; border:2px solid #141217; font-size:10px; line-height:1; }
@@ -127,6 +129,15 @@
   .lista li img { width:32px; height:32px; object-fit:contain; flex:none; }
   .lista li.vazio { cursor:default; color:var(--dim); font-size:12px; }
   #aba-docs.soltando, #aba-tokens.soltando { outline:2px dashed var(--gold); outline-offset:-6px; }
+  /* pastas de modelos de token */
+  .lista li.grupo { display:block; padding:0; cursor:default; } .lista li.grupo:hover { background:none; }
+  .lista li.grupo summary { display:flex; gap:6px; align-items:center; padding:6px; border-radius:6px; cursor:pointer; font-size:12px; color:var(--dim); text-transform:uppercase; letter-spacing:.06em; }
+  .lista li.grupo summary:hover, .lista li.grupo summary.alvo { background:#2c2833; color:var(--ink); }
+  .lista li.grupo summary small { margin-left:auto; } .lista li.grupo summary button { padding:0 6px; height:22px; font-size:12px; }
+  .lista li.grupo ul { padding-left:12px; }
+  /* seleção de vários tokens (ferramenta do mestre) */
+  .tok.sel { outline:2px solid #5fa8e0; outline-offset:3px; }
+  #selRet { position:absolute; z-index:11; border:1px dashed #5fa8e0; background:#5fa8e022; pointer-events:none; } #selRet[hidden] { display:none; }
   #janela.largo { width:min(900px, 94vw); }
   @media (min-width: 761px) { #janela { max-width:calc(100vw - 356px); } }   /* nunca passa da borda esquerda */
   .leitor { display:flex; flex-direction:column; align-items:center; gap:6px; margin-top:6px; }
@@ -161,6 +172,49 @@
   #janela.character input:focus, #janela.character textarea:focus { border-color:var(--gold); background:#2c2833; }
   #janela.character :disabled { opacity:1; cursor:default; }
   #janela.character textarea { background:#24202a; border-color:var(--line); min-height:56px; }
+  /* statblock de NPC e inimigo (no modelo do Tetra-cube / livro dos monstros): pergaminho, título e réguas em vermelho */
+  #janela.character.sb { width:min(760px, 94vw); }
+  #janela .seg button.ativa { background:var(--rubro); color:#fff; border-color:var(--rubro); }   /* Statblock / Editar */
+  .sb-bloco { background:#f4ead2; color:#2a1c10; border-radius:6px; padding:16px 20px; font:14px/1.45 Georgia, 'Times New Roman', serif; box-shadow:inset 0 0 0 2px #c8ab6c; }
+  .sb-bloco h2 { font:700 26px/1.1 Cinzel, Georgia, serif; color:#7a200d; margin:0; letter-spacing:.02em; }
+  .sb-bloco .sb-sub { font-style:italic; margin:2px 0 0; }
+  .sb-regua { border:0; height:5px; margin:9px 0; background:#9c2b1b; clip-path:polygon(0 0, 100% 50%, 0 100%); }
+  .sb-bloco p { margin:3px 0; } .sb-bloco p > b:first-child, .sb-bloco .sb-lab { color:#7a200d; }
+  .sb-atr { display:grid; grid-template-columns:repeat(6, 1fr); text-align:center; }
+  .sb-atr b { display:block; color:#7a200d; font-size:12px; letter-spacing:.05em; }
+  .sb-bloco h3 { font:400 18px/1.2 Cinzel, Georgia, serif; color:#7a200d; border-bottom:1px solid #7a200d; margin:14px 0 5px; padding-bottom:2px; }
+  .sb-bloco button.sb-r { background:none; border:0; padding:0 2px; margin:0; height:auto; color:inherit; font:inherit; cursor:pointer; border-radius:3px; }
+  .sb-bloco button.sb-r:hover, .sb-bloco button.sb-r:focus-visible { background:#e6d3a8; outline:none; }
+  .sb-bloco button.sb-nome { font-weight:700; font-style:italic; text-decoration:underline dotted #9c2b1b; text-underline-offset:3px; }
+  .sb-bloco .sb-ent { margin:6px 0; } .sb-bloco .sb-ent .sb-t { font-weight:700; font-style:italic; }
+  #janela.character .sb-bloco .sb-pv input { width:52px; background:#fffaf0; color:#2a1c10; border:1px solid #c8ab6c; border-radius:4px; font:inherit; text-align:center; padding:0 2px; }
+  .sb-bloco .sb-topo-ln { display:flex; justify-content:space-between; gap:8px; align-items:baseline; }
+  .sb-bloco .sb-ini { font-size:13px; }
+  .sb-form { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px 12px; }
+  .sb-form label.c input, .sb-form label.c select { width:100%; border-color:var(--line) !important; }
+  .sb-atrs { display:grid; grid-template-columns:repeat(6, 1fr); gap:8px; }
+  .sb-atrs label.c input { width:100%; text-align:center; border-color:var(--line) !important; font-size:16px; }
+  .sb-atrs .res { display:flex; gap:4px; align-items:center; font-size:11px; color:var(--dim); }
+  .sb-pers { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:2px 10px; font-size:12px; }
+  .sb-pers > div { display:flex; align-items:center; gap:6px; } .sb-pers span { flex:1; }
+  .l-sb { display:flex; gap:6px; align-items:center; } .l-sb input.nome { flex:1; font-weight:700; }
+  textarea.sb-desc { width:100%; min-height:54px; margin:2px 0 8px; }
+  .lim-lin { display:flex; gap:12px; align-items:center; flex-wrap:wrap; font-size:11px; color:var(--dim); margin:2px 0; } .lim-lin label { display:flex; align-items:center; gap:5px; } .lim-lin select { padding:1px 4px; }
+  .sb-ajuda { color:var(--dim); font-size:12px; line-height:1.5; } .sb-ajuda code { color:#e8c46a; }
+  /* aliado: corações, acertos e o estado de cada habilidade */
+  .sb-bloco .al-cor { display:flex; align-items:center; gap:1px; }
+  .sb-bloco .al-cor button, .sb-bloco .al-cor span { background:none; border:0; padding:0 1px; height:auto; color:#b8322a; font-size:20px; line-height:1; cursor:pointer; }
+  .sb-bloco .al-cor .vazio { color:#c9b08a; } .sb-bloco .al-cor span { cursor:default; }
+  .sb-bloco .al-pips { display:inline-flex; gap:4px; vertical-align:middle; margin:0 6px; }
+  .sb-bloco .al-pips button, .sb-bloco .al-pips span { width:16px; height:16px; border-radius:50%; border:2px solid #7a200d; background:transparent; padding:0; }
+  .sb-bloco .al-pips .on { background:#7a200d; }
+  .sb-bloco .al-tipo { color:#7a200d; font-weight:700; font-variant:small-caps; letter-spacing:.03em; }
+  .sb-bloco .al-hab.off { opacity:.55; } .sb-bloco .al-st { font-size:12px; font-style:italic; color:#7a5a3a; }
+  .sb-bloco .sb-mini { background:#e6d3a8; color:#2a1c10; border:1px solid #c8ab6c; border-radius:4px; padding:1px 8px; height:auto; font:12px Georgia, serif; cursor:pointer; margin-left:4px; }
+  .sb-bloco .sb-mini:hover { background:#dcc594; }
+  .sb-bloco button.sb-r.usada { text-decoration:line-through; opacity:.6; }
+  .sb-bloco .al-desc { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+  .al-habs textarea.sb-desc { min-height:48px; } .al-habs .ctit small { text-transform:none; letter-spacing:0; font-weight:400; color:var(--dim); }
   #janela .barra-rol { display:flex; justify-content:center; gap:14px; margin:0 0 8px; flex-wrap:wrap; }
   #janela .seg { display:flex; }
   #janela .seg button { border-radius:0; padding:3px 12px; font-size:11px; text-transform:uppercase; letter-spacing:.06em; background:#24202a; color:var(--dim); }
@@ -275,6 +329,18 @@
   #janela .texto { white-space:pre-wrap; overflow-wrap:anywhere; }
   #pergunta { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:16px; width:min(380px, 90vw); box-shadow:0 8px 32px #000c; }
   #pergunta::backdrop { background:#0008; }
+  #entrada { position:fixed; inset:0; z-index:100; display:grid; place-items:center; background:radial-gradient(circle at 50% 30%, #2a2430, var(--bg)); }
+  #entrada[hidden], #entrada [hidden] { display:none !important; }
+  #entrada form { width:min(360px, 90vw); display:flex; flex-direction:column; gap:16px; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:24px; box-shadow:0 12px 40px #000c; }
+  #entrada .marca { display:flex; align-items:center; justify-content:center; gap:10px; } #entrada .marca svg { width:40px; height:40px; } #entrada .marca b { font-size:26px; }
+  #entrada > form > label { display:flex; flex-direction:column; gap:6px; font-size:13px; color:var(--dim); } #entrada input#entNome { font-size:16px; padding:9px 10px; }
+  #entrada fieldset { border:0; padding:0; margin:0; display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  #entrada legend { font-size:13px; color:var(--dim); margin-bottom:6px; padding:0; }
+  #entrada fieldset label { display:flex; flex-direction:column; gap:2px; padding:12px; border:1px solid var(--line); border-radius:10px; cursor:pointer; }
+  #entrada fieldset label:has(:checked) { border-color:var(--gold); background:#2f2818; }
+  #entrada fieldset input { position:absolute; opacity:0; pointer-events:none; }
+  #entrada fieldset small { color:var(--dim); font-size:11px; }
+  #entrada button { padding:10px; font-size:15px; }
   #pergunta form { display:flex; flex-direction:column; gap:10px; }
   #pergunta label { white-space:pre-line; font-size:14px; }
   #pergunta .linha { display:flex; gap:8px; flex-direction:row-reverse; }
@@ -387,6 +453,14 @@
   .corFerr { width:44px; height:28px; display:grid; place-items:center; }
   .corFerr input { width:28px; height:28px; padding:0; border:2px solid var(--line); border-radius:50%; background:none; cursor:pointer; overflow:hidden; }
   .corFerr input::-webkit-color-swatch-wrapper { padding:0; } .corFerr input::-webkit-color-swatch { border:0; border-radius:50%; }
+  /* paleta da névoa (como a do Roll20): aparece ao lado da barra quando a ferramenta Névoa está ativa */
+  #nevoaPaleta { position:fixed; z-index:40; display:flex; align-items:center; gap:2px; padding:5px; background:var(--panel); border:1px solid var(--line); border-radius:12px; box-shadow:0 8px 24px #0009; }
+  #nevoaPaleta[hidden] { display:none; }
+  #nevoaPaleta button { height:34px; min-width:34px; padding:0 9px; border:0; border-radius:8px; background:none; color:var(--dim); display:grid; place-items:center; font:inherit; font-size:13px; white-space:nowrap; }
+  #nevoaPaleta button svg { width:18px; height:18px; } #nevoaPaleta button:hover { color:var(--ink); }
+  #nevoaPaleta button.on { background:#4a3416; color:#f4d58a; } #nevoaPaleta button[data-nmodo="esconder"].on { background:#33284a; color:#cdbcf2; }
+  #nevoaPaleta .sep { width:1px; align-self:stretch; margin:2px 5px; background:var(--line); }
+  #nevoaPaleta .raio input { width:70px; } #nevoaPaleta .raio[hidden] { display:none; }
   /* com uma ferramenta ativa (régua, ping, desenho, texto) os tokens e portas não pegam o clique */
   #board[data-ferr] .tok, #board[data-ferr] .porta { pointer-events:none; } #ferramentas button.on { background:#4a3416; color:#f4d58a; } #ferramentas button:hover { color:var(--ink); }
   body.lay-mestre #ini { padding:14px 16px; }
@@ -407,14 +481,71 @@
   #bolinhas button { width:30px; height:30px; padding:0; border-radius:50%; display:grid; place-items:center; background:#211e26f0; border:1px solid var(--line); box-shadow:0 2px 8px #000a; color:var(--ink); }
   #bolinhas button:hover { border-color:var(--gold); color:#f4d58a; }
   #bolinhas svg { width:16px; height:16px; }
+  /* habilidades do aliado: bolinhas em cima do token */
+  #habBol { position:fixed; z-index:45; display:flex; gap:8px; align-items:flex-end; transform:translate(-50%, -100%); }
+  #habBol[hidden] { display:none; }
+  #habBol button { position:relative; width:36px; height:36px; padding:0; border-radius:50%; display:grid; place-items:center; background:#2a1f14f2; border:2px solid #c8ab6c; box-shadow:0 2px 8px #000a; color:#f4d58a; }
+  #habBol button:hover { border-color:#f4d58a; background:#3a2b18f2; }
+  #habBol button.off { opacity:.45; border-color:#6b5a3a; color:#b9a37a; }
+  #habBol button[data-h="suprema"] { border-color:#e0735a; color:#ffb199; } #habBol button[data-h="suprema"].off { border-color:#6b4a3a; color:#b98a7a; }
+  #habBol svg { width:18px; height:18px; }
+  #habBol button small { position:absolute; bottom:-6px; right:-8px; min-width:22px; padding:0 3px; border-radius:8px; background:#141217; border:1px solid var(--line); font-size:10px; line-height:14px; color:var(--ink); }
+  #habBol button.acertou { width:auto; height:26px; padding:0 9px; border-radius:13px; font-size:11px; font-weight:700; border-color:#5fbf6a; color:#9fe3a7; align-self:center; }
+  body.lay-celular #habBol button:not(.acertou) { width:44px; height:44px; }
   /* Configurações */
   #aba-config { padding:20px; gap:20px; overflow:auto; }
+  /* campanhas e desempenho na aba de configurações */
+  #opCampanhas, #opDesempenho { display:flex; flex-direction:column; gap:6px; font-size:13px; } #opCampanhas[hidden] { display:none; }
+  #opCampanhas .linha, #opDesempenho .linha { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:6px; border-radius:8px; }
+  #opCampanhas .linha.atual { background:#2c2833; }
+  #opCampanhas .linha > span, #opDesempenho .linha > span { flex:1 1 140px; min-width:0; } #opCampanhas small, #opDesempenho small { display:block; color:var(--dim); font-size:11px; }
+  #opCampanhas button, #opDesempenho button { padding:3px 9px; } #opDesempenho button.on { background:#4a3416; color:#f4d58a; border-color:#8a6a2c; }
+  #opCampanhas .dica, #opDesempenho .dica { color:var(--dim); font-size:12px; line-height:1.45; margin:0; }
+  /* desempenho gráfico: sem vidro (o blur do fundo é o que mais pesa) e sem sombras de enfeite; os anéis do "meu" e "da vez" ficam */
+  body.sem-vidro .vidro, body.sem-vidro #ini.faixa { backdrop-filter:none !important; background:#1a1720f5 !important; }
+  body.sem-vidro #board, body.sem-vidro .flut, body.sem-vidro .pop, body.sem-vidro #nevoaPaleta { box-shadow:none !important; }
+  body.sem-vidro .tok:not(.meu):not(.davez) { box-shadow:none; } body.sem-vidro .tok.img:not(.meu):not(.davez) { filter:none; }
+  body.sem-anim .tok, body.sem-anim .folha img { transition:none !important; }
+  body.gm #doca button.gmonly { display:grid !important; }
+  #aba-mapa { padding:14px 12px; gap:8px; overflow:auto; font-size:13px; }
+  #aba-mapa .ctit { margin-top:8px; } #aba-mapa .ctit:first-child { margin-top:0; }
+  #aba-mapa .linha { display:flex; gap:6px; align-items:center; padding:5px 6px; border-radius:6px; }
+  #aba-mapa .linha.atual { background:#2c2833; }
+  #aba-mapa .linha > span { flex:1; min-width:0; } #aba-mapa .linha small { display:block; color:var(--dim); font-size:11px; }
+  #aba-mapa button { padding:3px 9px; } #aba-mapa select { max-width:55%; }
+  #aba-mapa .dica { color:var(--dim); font-size:12px; line-height:1.45; }
   .opLayout { display:flex; gap:14px; align-items:center; padding:12px; border-radius:10px; background:#2c2833; border:1px solid var(--line); text-align:left; width:100%; }
   .opLayout.on { background:#2f2618; border-color:var(--gold); }
   .opLayout b { display:block; font-size:14px; } .opLayout small { display:block; color:var(--dim); font-size:12px; margin-top:2px; line-height:1.4; }
   .mini { width:96px; height:60px; flex:none; border-radius:6px; background:#141217; border:1px solid var(--line); display:flex; gap:3px; padding:4px; }
   .mini i { border-radius:2px; background:#3a3442; } .mini .m { flex:1; background:#34502a; position:relative; }
   .mini .m u { position:absolute; left:50%; bottom:3px; width:34px; height:6px; margin-left:-17px; border-radius:3px; background:var(--gold); }
+
+  /* Celular (escolhido na tela de entrada): mapa na tela toda, barra embaixo, o painel sobe de baixo */
+  body.lay-celular { height:100dvh; grid-template:1fr / 1fr; grid-template-areas:"a"; overscroll-behavior:none; }
+  body.lay-celular header, body.lay-celular #sobreMapa, body.lay-celular #ultimas, body.lay-celular #eu, body.lay-celular #abas button[data-aba="config"] { display:none !important; }
+  body.lay-celular #board { margin:60px 12px 96px; }
+  body.lay-celular main { touch-action:none; }   /* um dedo arrasta o mapa, dois dão zoom: tudo pelo nosso código */
+  body.lay-celular #doca { display:flex; position:fixed; left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom)); justify-content:space-around; padding:4px; gap:0; border-radius:16px; transform:none; }
+  body.lay-celular #doca button { width:46px; height:46px; }
+  body.lay-celular #painel { position:fixed; z-index:30; left:0; right:0; bottom:calc(66px + env(safe-area-inset-bottom)); height:min(62dvh, 560px); border:1px solid var(--line); border-radius:16px 16px 0 0; box-shadow:0 -8px 30px #000c; display:none; }
+  body.lay-celular.painel-aberto #painel { display:flex; }
+  body.lay-celular #ini.faixa { top:8px; left:8px; right:8px; max-width:none; border-radius:12px; overflow-x:auto; }
+  body.lay-celular #ini.faixa ol { overflow-x:auto; }
+  body.lay-celular.gm #ferramentas { display:flex; flex-direction:column; gap:2px; position:fixed; z-index:20; left:8px; top:76px; padding:4px; background:#1a1720e6; border:1px solid #ffffff1f; border-radius:12px; }
+  body.lay-celular.gm #ferramentas button { width:40px; height:40px; }
+  body.lay-celular.gm #board { margin-left:60px; }
+  body.lay-celular input, body.lay-celular select, body.lay-celular textarea { font-size:16px; }   /* o iPhone não dá zoom sozinho ao focar */
+  body.lay-celular #abas button { padding:12px 4px; }
+  body.lay-celular #bolinhas button { width:42px; height:42px; } body.lay-celular #bolinhas { gap:10px; }
+  body.lay-celular .tok span { font-size:12px; }
+  body.lay-celular .porta { width:28px; height:28px; margin:-14px 0 0 -14px; }
+  body.lay-celular #magia { width:auto; left:8px !important; right:8px; }
+  body.lay-celular #menu { max-width:calc(100vw - 16px); }
+  body.lay-celular #janela, body.lay-celular #janela.character, body.lay-celular #janela.largo { inset:8px 8px calc(74px + env(safe-area-inset-bottom)); width:auto; max-height:none; }
+  body.lay-celular #janela .f-topo, body.lay-celular #janela .f-meio, body.lay-celular #janela .f-corpo { grid-template-columns:minmax(0, 1fr); }
+  body.lay-celular #janela .atrs6 { grid-template-columns:repeat(3, 1fr); }
+  body.lay-celular #janela .item { overflow-x:auto; }
 
   @media (max-width: 760px) {
     body, body.lay-completo, body.lay-mestre { grid-template:auto 1fr 45vh / 1fr; grid-template-areas:"h" "a" "p"; }
@@ -449,18 +580,35 @@
 </header>
 <nav id="ferramentas" aria-label="Ferramentas do mestre">
   <button type="button" data-ferr="" class="on" title="Selecionar e mover (Shift + arrastar: régua)" aria-label="Selecionar e mover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 8-6 2-3 6z"/></svg></button>
+  <button type="button" data-ferr="sel" title="Selecionar vários: arraste um retângulo em volta dos tokens (Shift soma ou tira), depois arraste um deles para mover todos juntos. Esc limpa" aria-label="Selecionar vários"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V3h4M17 3h4v4M21 17v4h-4M7 21H3v-4"/><path d="M9 8l8 4-3.5 1L12 17z"/></svg></button>
   <button type="button" data-ferr="regua" title="Régua: arraste no mapa" aria-label="Régua"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg></button>
   <button type="button" data-ferr="ping" title="Ping: clique no mapa" aria-label="Ping"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="10"/></svg></button>
   <button type="button" data-ferr="desenho" title="Desenhar à mão livre no mapa (botão direito num traço: apagar)" aria-label="Desenhar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+  <button type="button" data-ferr="nevoa" title="Névoa de guerra: revelar ou esconder com retângulo, polígono, pincel ou sala" aria-label="Névoa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17a4 4 0 0 1-.5-8A6 6 0 0 1 18 10a3.5 3.5 0 0 1 0 7z"/><path d="M4 21h16" opacity=".6"/></svg></button>
   <button type="button" data-ferr="texto" title="Escrever um texto no mapa: clique onde ele fica (botão direito no texto: apagar)" aria-label="Texto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg></button>
   <label class="corFerr" title="Cor do desenho e do texto"><input type="color" id="corDesenho" value="#f4d58a" aria-label="Cor do desenho e do texto"></label>
   <button type="button" id="ferrMagia" title="Magia: áreas, efeitos e luzes" aria-label="Magia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/></svg></button>
+  <button type="button" id="semGrade" title="Encaixar tokens na grade (desligado: o mestre solta o token em qualquer lugar). Alt ao soltar faz o contrário" aria-label="Encaixar na grade" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v8a6 6 0 0 0 12 0V3"/><path d="M6 7h4M14 7h4"/></svg></button>
   <button type="button" id="addTok" title="Cria um token no canto do mapa" aria-label="Novo token"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></button>
 </nav>
+<div id="nevoaPaleta" role="toolbar" aria-label="Névoa de guerra" hidden>
+  <button type="button" data-nmodo="revelar" title="Revelar: tira a névoa">Revelar</button>
+  <button type="button" data-nmodo="esconder" title="Esconder: põe névoa">Esconder</button>
+  <span class="sep"></span>
+  <button type="button" data-nforma="ret" title="Retângulo: arraste (encaixa na grade; Alt: livre)" aria-label="Retângulo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="1"/></svg></button>
+  <button type="button" data-nforma="poli" title="Polígono: clique os cantos; clique no primeiro, duplo clique ou Enter fecha, Esc cancela (Alt: livre)" aria-label="Polígono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9l8-6 8 5-3 12-11-2z"/></svg></button>
+  <button type="button" data-nforma="pincel" title="Pincel: arraste para pintar" aria-label="Pincel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 3l3 3-9 9-3-3z"/><path d="M9 12c-3 0-5 2-5 5 0 1-1 3-2 3 2 1 7 1 9-2 1-1 1-3 1-3"/></svg></button>
+  <label class="raio" title="Tamanho do pincel"><input type="range" id="nevoaRaio" min="0.5" max="6" step="0.5" aria-label="Tamanho do pincel"></label>
+  <button type="button" data-nforma="sala" title="Sala: um clique pega a sala inteira, até as paredes e portas fechadas" aria-label="Sala"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V9l9-6 9 6v12z"/><path d="M10 21v-6h4v6"/></svg></button>
+  <span class="sep"></span>
+  <button type="button" data-nacao="desfazer" title="Desfazer a última forma (Ctrl+Z)" aria-label="Desfazer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+  <button type="button" data-nacao="revelar" title="Tira toda a névoa do mapa">Revelar tudo</button>
+  <button type="button" data-nacao="cobrir" title="Cobre o mapa inteiro de névoa">Cobrir tudo</button>
+</div>
 <aside id="eu" class="vidro" aria-label="Meu personagem"></aside>
 <section id="area">
 <main>
-  <div id="board" class="grid"><canvas id="areas"></canvas><div id="topo"></div><canvas id="escuro"></canvas><canvas id="fog"></canvas><canvas id="fx"></canvas></div>
+  <div id="board" class="grid"><canvas id="areas"></canvas><div id="topo"></div><div id="folhas"></div><canvas id="escuro"></canvas><canvas id="fog"></canvas><canvas id="fx"></canvas></div>
   <div id="vazio">Nenhum mapa ainda.<br>O mestre envia um mapa pelo MonTT Maker (botão “Enviar ao Nothic”).</div>
   <div id="dica">Arrastar o fundo: mover o mapa · Ctrl + roda: zoom · Duplo clique: ping · Shift + arrastar: régua · Botão direito: menu do token ou da área</div>
 </main>
@@ -476,6 +624,7 @@
     <button type="button" data-doca="fichas" title="Fichas" aria-label="Fichas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg></button>
     <button type="button" data-doca="magia" title="Magia" aria-label="Magia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></button>
     <button type="button" data-doca="docs" title="Documentos" aria-label="Documentos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M4 17a2 2 0 0 1 2-2h12"/></svg></button>
+    <button type="button" data-doca="mapa" class="gmonly" title="Mapa: andares, jogadores e luzes" aria-label="Mapa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
     <span class="div"></span>
     <button type="button" data-doca="config" title="Configurações" aria-label="Configurações"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></button>
   </nav>
@@ -492,7 +641,8 @@
     <button role="tab" data-aba="fichas">Fichas</button>
     <button role="tab" data-aba="docs" id="tabDocs">Documentos</button>
     <button role="tab" data-aba="tokens" class="gmonly">Tokens</button>
-    <button role="tab" data-aba="config" class="jogonly" aria-label="Configurações" title="Configurações"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></button>
+    <button role="tab" data-aba="mapa" class="gmonly">Mapa</button>
+    <button role="tab" data-aba="config" aria-label="Configurações" title="Configurações"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></button>
   </nav>
   <div id="erro"></div>
   <div class="aba" id="aba-chat">
@@ -501,7 +651,7 @@
     <form id="chat"><input id="texto" autocomplete="off" placeholder="Mensagem, /r 1d20+5 ou /fx fogo" maxlength="500"><button>Enviar</button></form>
   </div>
   <div class="aba lista" id="aba-fichas" hidden>
-    <div class="ctrl"><button id="novaFicha" title="Cria uma ficha de personagem de D&amp;D 5e">+ Ficha</button><small class="gmonly">Arraste uma ficha para o mapa para criar o token</small></div>
+    <div class="ctrl"><button id="novaFicha" title="Cria uma ficha de personagem de D&amp;D 5e">+ Ficha</button><button id="novoStatblock" class="gmonly" title="Cria um statblock de NPC ou inimigo (como os do livro dos monstros)">+ Statblock</button><button id="novoAliado" class="gmonly" title="Cria a ficha de um aliado (3 habilidades + a de mundo, acertos e relacionamento)">+ Aliado</button><small class="gmonly">Arraste uma ficha para o mapa para criar o token</small></div>
     <ul id="listaFichas"></ul>
   </div>
   <div class="aba lista" id="aba-docs" hidden>
@@ -509,13 +659,16 @@
     <ul id="listaDocs"></ul>
   </div>
   <div class="aba lista" id="aba-tokens" hidden>
-    <div class="ctrl"><button id="novoModelo" title="Escolha uma ou mais imagens PNG com fundo transparente">+ Modelo</button><small>ou solte PNGs aqui · arraste um modelo para o mapa</small></div>
+    <div class="ctrl"><button id="novoModelo" title="Escolha uma ou mais imagens PNG com fundo transparente">+ Modelo</button><small>ou solte PNGs aqui · arraste um modelo para o mapa ou para uma pasta · pasta nova: clique no modelo e dê um nome em “Pasta”</small></div>
     <ul id="listaModelos"></ul>
   </div>
+  <div class="aba" id="aba-mapa" hidden></div>
   <div class="aba" id="aba-config" hidden>
+    <div id="opCampanhas" hidden></div>
+    <div id="opDesempenho"></div>
     <p class="ctit">Layout da mesa</p>
     <div id="opLayouts" style="display:flex; flex-direction:column; gap:10px"></div>
-    <small style="color:var(--dim); line-height:1.5">A escolha fica salva neste navegador. O mestre usa sempre a mesa do mestre.</small>
+    <small style="color:var(--dim); line-height:1.5">A escolha fica salva neste navegador. O mestre usa a mesa do mestre, ou a de celular se escolher Celular.</small>
     <small style="color:var(--dim); line-height:1.5; margin-top:auto">Ícones de dados: <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a> (skoll e delapouite), licença <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>.</small>
   </div>
 </aside>
@@ -525,8 +678,15 @@
   <button type="button" data-b="cond" title="Condições" aria-label="Condições"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/><path d="M3 12h4l2-3 3 6 2-3h7"/></svg></button>
   <button type="button" data-b="ficha" title="Abrir ficha" aria-label="Abrir ficha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg></button>
 </div>
+<div id="habBol" hidden role="toolbar" aria-label="Habilidades do aliado">
+  <button type="button" data-h="padrao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6M16 16l4 4M19 21l2-2"/></svg></button>
+  <button type="button" data-h="especial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9z"/></svg></button>
+  <button type="button" data-h="suprema"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18h18M4 18L2 8l6 4 4-7 4 7 6-4-2 10"/></svg><small></small></button>
+  <button type="button" class="acertou" data-acertou hidden title="O golpe acertou: ganha 1 acerto">Acertou +1</button>
+</div>
 <div id="janela" hidden></div>
 <input type="file" id="tokArq" accept="image/png,image/webp" multiple hidden>
+<input type="file" id="mapaArq" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
 <input type="file" id="imgArq" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,text/plain,.txt,.md" hidden>
 <div id="magia" class="pop" hidden>
   <h4>Áreas</h4>
@@ -552,6 +712,15 @@
   <input id="pergValor" autocomplete="off">
   <div class="linha"><button value="ok" class="ativo">OK</button><button value="" formnovalidate>Cancelar</button></div>
 </form></dialog>
+<div id="entrada" hidden><form>
+  <div class="marca"><svg viewBox="150 120 780 810" fill="none" stroke="#d4a24c" stroke-width="32" stroke-miterlimit="10" stroke-linejoin="round" aria-hidden="true"><use href="#logo"></use></svg><b>Nothic</b></div>
+  <label id="entNomeL">Seu nome na mesa<input id="entNome" autocomplete="nickname" maxlength="30" required></label>
+  <fieldset><legend>Onde você está jogando?</legend>
+    <label><input type="radio" name="disp" value="pc" required><b>Computador</b><small>mouse e teclado, tela grande</small></label>
+    <label><input type="radio" name="disp" value="mobile"><b>Celular</b><small>tela de toque (em construção)</small></label>
+  </fieldset>
+  <button class="ativo">Entrar na mesa</button>
+</form></div>
 <script src="nothic-luz.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -571,10 +740,40 @@ function perguntar(texto, padrao = '', soConfirmar = false) {
   });
 }
 const confirmar = texto => perguntar(texto, '', true);
-if (!params.get('gm') && !params.get('p')) {           // link sem nome: pergunta uma vez
-  perguntar('Seu nome na mesa:').then(nome => { nome = (nome || '').trim(); if (nome) { params.set('p', nome); location.search = params; } });
+// tela de entrada: na primeira vez (ou com link sem nome) escolhe o nome e se está no computador ou no celular
+// ponytail: "celular" por enquanto só põe body.mobile; o layout de toque vem depois
+let dispositivo = localStorage.getItem('nothic-dispositivo');
+document.body.classList.toggle('mobile', dispositivo === 'mobile');
+if (!dispositivo || (!params.get('gm') && !params.get('p'))) {
+  const f = $('entrada').querySelector('form'), nome = $('entNome');
+  $('entrada').hidden = false;
+  $('entNomeL').hidden = !!params.get('gm'); nome.required = !params.get('gm');
+  nome.value = params.get('p') || localStorage.getItem('nothic-nome') || '';
+  if (dispositivo) f.disp.value = dispositivo;
+  (nome.required ? nome : f.querySelector('input[type=radio]')).focus();
+  f.onsubmit = e => {
+    e.preventDefault();
+    dispositivo = f.disp.value; localStorage.setItem('nothic-dispositivo', dispositivo);
+    // celular liga o layout Celular; computador sai dele (dá para trocar depois em Configurações)
+    if (dispositivo === 'mobile') localStorage.setItem('nothic-layout', 'celular');
+    else if (localStorage.getItem('nothic-layout') === 'celular') localStorage.setItem('nothic-layout', 'padrao');
+    if (typeof render === 'function' && Object.keys(objs).length) render();
+    document.body.classList.toggle('mobile', dispositivo === 'mobile');
+    const n = nome.value.trim();
+    if (!params.get('gm') && n !== params.get('p')) { localStorage.setItem('nothic-nome', n); params.set('p', n); location.search = params; return; }
+    $('entrada').hidden = true;
+  };
 }
 const Q = location.search;                              // ?gm=… ou ?p=… vai em toda requisição
+// desempenho gráfico (por navegador): resolução dos canvas, detalhe da luz dinâmica, animações e vidro
+const PERF = {
+  alto:{ nome:'Alto', desc:'tudo ligado, nitidez da tela', res:0, luz:16, anim:true, vidro:true },
+  medio:{ nome:'Equilibrado', desc:'sem vidro, canvas em 1×', res:1, luz:16, anim:true, vidro:false },
+  batata:{ nome:'PC de batata', desc:'canvas em 0,75×, luz grossa, sem animações', res:.75, luz:8, anim:false, vidro:false },
+};
+const perf = { ...PERF.alto, ...JSON.parse(localStorage.getItem('nothic-desempenho') || '{}') };
+const dprMesa = () => Math.min(devicePixelRatio || 1, perf.res || Infinity);
+const selTok = new Set();                                // tokens selecionados com a ferramenta Selecionar vários
 let objs = {}, eu = { papel:'', nome:'' }, zoom = 1, arrastando = null, verComo = '';
 const BASE = 56;                                        // pixels por quadrado com zoom 100%
 const px = () => BASE * zoom;
@@ -607,6 +806,7 @@ function enviar(op) {
 }
 const avisar = t => { $('erro').textContent = t || ''; };
 function aplicar(m) {
+  if (m.op === 'recarregar') return location.reload();   // o mestre abriu outra campanha
   if (m.op === 'fx') return receberFx(m);
   if (m.op === 'snapshot') { objs = m.objs; eu = m.eu; document.body.classList.toggle('gm', souGM()); $('msgs').innerHTML = ''; }
   else if (m.op === 'add') {
@@ -619,7 +819,7 @@ function aplicar(m) {
   }
   else if (m.op === 'destroy') delete objs[m.id];
   render();
-  if (janela && (m.op === 'snapshot' || m.id === janela)) preencher();   // a ficha aberta só se refaz quando ela muda
+  if (janela && (m.op === 'snapshot' || m.id === janela || (m.id === 'mesa' && ehAliado(objs[janela])))) preencher();   // aliado: a rodada muda a recarga   // a ficha aberta só se refaz quando ela muda
 }
 conectar();
 
@@ -627,25 +827,37 @@ conectar();
 const doTipo = t => Object.entries(objs).filter(([, o]) => o.type === t);
 const naPagina = (t, pg) => doTipo(t).filter(([, o]) => (o.page || '') === pg.id);
 const mesa = () => objs.mesa || {};
+// cada jogador vê o andar dele (mesa.onde[nome]) ou o mapa de todos (mesa.page);
+// o mestre olha o andar que quiser (gmPag, só nesta tela), ou o do jogador em "ver como"
+let gmPag = '';
+const existe = id => id && objs[id] && objs[id].type === 'page' ? id : '';
+const paginaDe = nome => existe((mesa().onde || {})[nome]) || mesa().page;
 function paginaAtual() {
-  const id = mesa().page;
+  const id = souGM() ? (verComo && verComo !== '*' ? paginaDe(verComo) : existe(gmPag) || mesa().page) : paginaDe(eu.nome);
   return id && objs[id] ? { id, ...objs[id] } : { id:'', w:20, h:15 };
 }
 function iniciais(n) { return (n || '?').split(/\s+/).map(p => p[0]).join('').slice(0, 2).toUpperCase(); }
 function claro(hex) { const v = parseInt((hex || '#888').slice(1), 16); return ((v>>16)*.299 + (v>>8&255)*.587 + (v&255)*.114) > 160; }
-const meu = t => souGM() || (t.owner || []).includes(eu.nome);
+// dono: o nome está em owner, ou owner tem '*' ("Todos"). dono(o, '*') = de algum jogador (o "Ver como: Todos")
+const dono = (o, nome) => { const l = (o && o.owner) || []; return nome === '*' ? l.length > 0 : l.includes(nome) || l.includes('*'); };
+const meu = t => souGM() || dono(t, eu.nome);
 const fmt = n => (n >= 0 ? '+' : '') + n;
 const modDe = v => Math.floor(((+v || 10) - 10) / 2);                  // as mesmas contas do servidor (valor em nothic.py)
 const profDe = a => a.prof !== undefined && a.prof !== '' ? +a.prof : 2 + Math.floor((Math.max(1, +a.nivel || 1) - 1) / 4);
 const corDe = nome => (objs['pl-' + nome] || {}).color || '#ece5d8';
 function el(tag, cls, texto) { const e = document.createElement(tag); if (cls) e.className = cls; if (texto != null) e.textContent = texto; return e; }
 const daVez = () => { const o = mesa().turnorder || []; return o.length ? o[(mesa().turn || 0) % o.length].id : null; };
+// tags do token (campo kind, o mesmo do MonTT); cada uma vai ganhar o seu tipo de ficha
+const TAGS = { hero:'Player', npc:'NPC', ally:'Aliado', foe:'Inimigo' };
+const tagDe = t => TAGS[t.kind] ? t.kind : 'foe';
 const centro = t => { const n = t.n || 1; return [t.x + n / 2, t.y + n / 2]; };
 const luzModo = pg => (pg.luzModo || '');
 // de quem são os olhos: o jogador vê pelos próprios tokens; o mestre vê tudo, ou "ver como" um jogador
 const olhos = () => souGM() ? verComo : eu.nome;
 
+let mapaDeTodos;
 function render() {
+  if (mesa().page !== mapaDeTodos) { mapaDeTodos = mesa().page; gmPag = ''; }   // mapa novo na mesa: o mestre vai junto
   const pg = paginaAtual(), s = px();
   $('titulo').textContent = $('tituloFlut').textContent = pg.name || '';
   document.title = pg.name ? pg.name + ' · Nothic' : 'Nothic';
@@ -655,9 +867,10 @@ function render() {
   board.style.width = pg.w * s + 'px';
   board.style.height = pg.h * s + 'px';
   board.classList.toggle('grid', !pg.img);
-  board.style.backgroundImage = pg.img ? `url("${pg.img}")` : '';
+  const grade = pg.img && pg.grade;                      // grade por cima de uma imagem importada (alinhar com o Tamanho)
+  board.style.backgroundImage = pg.img ? (grade ? 'linear-gradient(#0006 1px,transparent 1px),linear-gradient(90deg,#0006 1px,transparent 1px),' : '') + `url("${pg.img}")` : '';
   $('topo').style.backgroundImage = pg.topo ? `url("${pg.topo}")` : '';
-  board.style.backgroundSize = pg.img ? '100% 100%' : `${s}px ${s}px`;
+  board.style.backgroundSize = pg.img ? (grade ? `${s}px ${s}px,${s}px ${s}px,` : '') + '100% 100%' : `${s}px ${s}px`;
 
   // quem está na mesa
   $('online').innerHTML = '';
@@ -671,11 +884,13 @@ function render() {
   const sel = $('pagina'), pags = doTipo('page');
   sel.closest('label').hidden = pags.length < 2;
   sel.innerHTML = ''; for (const [id, p] of pags) sel.appendChild(Object.assign(el('option', '', p.name || id), { value:id }));
-  sel.value = pg.id;
+  sel.value = mesa().page || '';
   $('luzModo').value = luzModo(pg);
+  if (souGM()) renderMapa(pg);
   $('explorer').checked = pg.explorer !== false;
   const vc = $('verComo');
   vc.innerHTML = ''; vc.appendChild(Object.assign(el('option', '', 'Mestre'), { value:'' }));
+  vc.appendChild(Object.assign(el('option', '', 'Todos os jogadores'), { value:'*' }));
   for (const [, p] of jogadores) if (!p.gm) vc.appendChild(Object.assign(el('option', '', p.name), { value:p.name }));
   vc.value = verComo;
 
@@ -686,8 +901,8 @@ function render() {
     if (!e) { e = el('div'); e.dataset.id = id; e.append(el('b'), el('span'), el('i'), el('div', 'conds')); e.children[2].appendChild(el('u')); board.appendChild(e); }
     const n = t.n || 1, r = t.img ? n * s : (t.r || .42) * 2 * s;   // r = raio em quadrados, como no MonTT; a imagem ocupa os n quadrados
     const proprio = !souGM() && meu(t);
-    e.className = `tok ${t.kind || 'foe'}` + (t.img ? ' img' : '') + (meu(t) ? ' mexe' : '') + (proprio ? ' meu' : '')
-                + (t.layer === 'gm' ? ' escondido' : '') + (id === vez ? ' davez' : '');
+    e.className = `tok ${tagDe(t)}` + (t.img ? ' img' : '') + (meu(t) ? ' mexe' : '') + (proprio ? ' meu' : '')
+                + (t.layer === 'gm' ? ' escondido' : '') + (id === vez ? ' davez' : '') + (selTok.has(id) ? ' sel' : '');
     if (arrastando && arrastando.id === id) e.classList.add('drag');
     e.style.width = e.style.height = r + 'px';
     e.style.left = ((t.x + n / 2) * s - r / 2) + 'px';
@@ -711,12 +926,13 @@ function render() {
       cbox.dataset.sig = conds.join(); cbox.innerHTML = '';
       for (const c of conds) { const m = el('em', '', (MARCAS[c] || ['#888', '?'])[1]); m.style.background = (MARCAS[c] || ['#888'])[0]; cbox.appendChild(m); }
     }
-    e.title = [t.layer === 'gm' ? 'Escondido dos jogadores' : '', barra.hidden ? '' : `PV ${v.pv ?? '?'}/${pvmax}`, conds.join(', ')].filter(Boolean).join(' · ');
+    e.title = [TAGS[tagDe(t)], t.layer === 'gm' ? 'Escondido dos jogadores' : '', barra.hidden ? '' : `PV ${v.pv ?? '?'}/${pvmax}`, conds.join(', ')].filter(Boolean).join(' · ');
   }
   for (const e of board.querySelectorAll('.tok')) if (!vivos.has(e.dataset.id)) e.remove();
   desenharNevoa(pg, s);
   desenharLuz(pg, s);
   desenharAreas(pg, s);
+  desenharFolhas(pg, s);
   desenharPortas(pg, s);
   aplicarLayout();
   renderIniciativa();
@@ -727,24 +943,114 @@ function render() {
 }
 
 function ajustarCanvas(c, pg, s) {
-  const dpr = devicePixelRatio || 1;
+  const dpr = dprMesa();
   c.width = pg.w * s * dpr; c.height = pg.h * s * dpr;
   c.style.width = pg.w * s + 'px'; c.style.height = pg.h * s + 'px';
   const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return g;
 }
-// névoa por quadrado, vinda do MonTT: opaca para jogadores, translúcida para o mestre
+// Névoa como no Roll20: a base são os quadrados (pg.fog: "Cobrir tudo" / "Revelar tudo") e por cima vêm as
+// formas que o mestre revela ou esconde (pg.fogOps), na ordem. Opaca para jogadores, translúcida para o mestre.
+// op: {v:1 esconde | 0 revela} + r:[x,y,w,h] | p:[[x,y]...] (polígono) | b:raio + p (pincel) | q:[[x,y]...] (sala)
+// ponytail: a lista de formas só cresce até um "Cobrir/Revelar tudo"; se pesar, achatar em bitmap
+const nevoaDe = pg => pg.fog && pg.fog.length === pg.w * pg.h ? pg.fog.slice() : new Array(pg.w * pg.h).fill(0);
+const opsDe = pg => Array.isArray(pg.fogOps) ? pg.fogOps : [];
+const COR_NEVOA = '#0d0b10', REVEL_MS = 500;
+const nev = { modo:localStorage.getItem('nothic-nevoa-modo') || 'revelar', forma:localStorage.getItem('nothic-nevoa-forma') || 'ret',
+  raio:+localStorage.getItem('nothic-nevoa-raio') || 1.5 };
+let nevoaSel = null, poli = null, pincel = null, nevCursor = null;   // formas sendo feitas agora (só na tela do mestre)
+let nevoaAnt = { id:'', n:0 }, revel = null;
+const mascNevoa = document.createElement('canvas'); let mascChave = null;
+const reduzMov = () => !perf.anim || matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function tracarOp(c, o, s) {                             // preenche a forma da op com o fillStyle atual
+  if (o.r) return c.fillRect(o.r[0] * s, o.r[1] * s, o.r[2] * s, o.r[3] * s);
+  if (o.q) { for (const [x, y] of o.q) c.fillRect(x * s - .5, y * s - .5, s + 1, s + 1); return; }
+  const p = o.p || []; if (!p.length) return;
+  if (o.b) {
+    c.beginPath(); c.arc(p[0][0] * s, p[0][1] * s, o.b * s, 0, 7); c.fill();
+    if (p.length < 2) return;
+    c.strokeStyle = c.fillStyle; c.lineWidth = o.b * 2 * s; c.lineCap = c.lineJoin = 'round';
+    c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x * s, y * s) : c.moveTo(x * s, y * s)); c.stroke(); return;
+  }
+  c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x * s, y * s) : c.moveTo(x * s, y * s)); c.closePath(); c.fill();
+}
+function mascaraNevoa(pg, s) {                           // a névoa opaca; refeita só quando a névoa, o zoom ou a página mudam
+  const dpr = dprMesa(), ch = mascChave;
+  if (ch && ch.id === pg.id && ch.fog === pg.fog && ch.ops === pg.fogOps && ch.s === s && ch.dpr === dpr) return mascNevoa;
+  mascNevoa.width = pg.w * s * dpr; mascNevoa.height = pg.h * s * dpr;
+  const c = mascNevoa.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = COR_NEVOA;
+  if (pg.fog) { c.beginPath(); for (let y = 0; y < pg.h; y++) for (let x = 0; x < pg.w; x++) if (pg.fog[y * pg.w + x]) c.rect(x * s - .5, y * s - .5, s + 1, s + 1); c.fill(); }
+  for (const o of opsDe(pg)) { c.globalCompositeOperation = o.v ? 'source-over' : 'destination-out'; tracarOp(c, o, s); }
+  c.globalCompositeOperation = 'source-over';
+  mascChave = { id:pg.id, fog:pg.fog, ops:pg.fogOps, s, dpr };
+  return mascNevoa;
+}
+function previaNevoa(c, o, s) {                               // forma em construção: dourado revela, roxo esconde
+  c.fillStyle = o.v ? 'rgba(12,10,16,.45)' : 'rgba(255,230,150,.2)'; tracarOp(c, o, s);
+}
 function desenharNevoa(pg, s) {
-  const c = ajustarCanvas(fog, pg, s);
-  if (!pg.fog) return;
-  c.fillStyle = souGM() && !verComo ? 'rgba(12,10,16,.5)' : '#0d0b10';
-  c.beginPath();
-  for (let y = 0; y < pg.h; y++) for (let x = 0; x < pg.w; x++)
-    if (pg.fog[y * pg.w + x]) c.rect(x * s - .5, y * s - .5, s + 1, s + 1);
-  c.fill();
+  const c = ajustarCanvas(fog, pg, s), agora = performance.now(), ops = opsDe(pg), gm = souGM() && !verComo;
+  // o que acabou de ser revelado some aos poucos, em todas as telas: guarda a névoa de antes, recortada na forma nova
+  if (nevoaAnt.id === pg.id && ops.length > nevoaAnt.n && mascChave && mascChave.id === pg.id && !reduzMov()) {
+    const novas = ops.slice(nevoaAnt.n).filter(o => !o.v);
+    if (novas.length) {
+      const nova = () => { const k = document.createElement('canvas'); k.width = mascNevoa.width; k.height = mascNevoa.height; return k; };
+      const forma = nova(), f = forma.getContext('2d');      // as formas juntas primeiro: destination-in recorta de uma vez só
+      f.setTransform(mascChave.dpr, 0, 0, mascChave.dpr, 0, 0); f.fillStyle = '#000';
+      for (const o of novas) tracarOp(f, o, mascChave.s);
+      const img = nova(), g = img.getContext('2d');
+      g.drawImage(mascNevoa, 0, 0); g.globalCompositeOperation = 'destination-in'; g.drawImage(forma, 0, 0);
+      revel = { t0:agora, id:pg.id, img };
+    }
+  }
+  nevoaAnt = { id:pg.id, n:ops.length };
+  c.globalAlpha = gm ? .5 : 1; c.drawImage(mascaraNevoa(pg, s), 0, 0, pg.w * s, pg.h * s); c.globalAlpha = 1;
+  if (revel && revel.id === pg.id) {
+    const a = 1 - (agora - revel.t0) / REVEL_MS;
+    if (a > 0) {
+      c.globalAlpha = a * (gm ? .5 : 1); c.drawImage(revel.img, 0, 0, pg.w * s, pg.h * s); c.globalAlpha = 1;
+      requestAnimationFrame(() => { if (revel && revel.id === paginaAtual().id) desenharNevoa(paginaAtual(), px()); });
+    } else revel = null;
+  }
+  if (!gm) return;
+  c.setLineDash([6, 4]); c.lineWidth = 2;
+  if (nevoaSel) { const o = { v:nevoaSel.v, r:retNevoa(nevoaSel) }; previaNevoa(c, o, s); c.strokeStyle = o.v ? '#b9a7e0' : '#f4d58a'; c.strokeRect(o.r[0] * s, o.r[1] * s, o.r[2] * s, o.r[3] * s); }
+  if (pincel) previaNevoa(c, pincel, s);
+  if (poli) {
+    c.strokeStyle = poli.v ? '#b9a7e0' : '#f4d58a'; c.fillStyle = poli.v ? 'rgba(12,10,16,.45)' : 'rgba(255,230,150,.2)';
+    c.beginPath(); poli.pts.forEach(([x, y], i) => i ? c.lineTo(x * s, y * s) : c.moveTo(x * s, y * s));
+    if (poli.cur) c.lineTo(poli.cur[0] * s, poli.cur[1] * s);
+    c.fill(); c.stroke(); c.setLineDash([]); c.fillStyle = c.strokeStyle;
+    poli.pts.forEach(([x, y], i) => { c.beginPath(); c.arc(x * s, y * s, i === 0 && poli.pts.length >= 3 ? 7 : 4, 0, 7); c.fill(); });
+  }
+  if (nevCursor && ferramenta === 'nevoa' && nev.forma === 'pincel' && !pincel) {   // o tamanho do pincel embaixo do mouse
+    c.setLineDash([]); c.strokeStyle = nev.modo === 'esconder' ? '#b9a7e0' : '#f4d58a';
+    c.beginPath(); c.arc(nevCursor[0] * s, nevCursor[1] * s, nev.raio * s, 0, 7); c.stroke();
+  }
+}
+// retângulo entre dois cantos; um clique sem arrastar (com grade) pega o quadrado
+function retNevoa(n) {
+  const x = Math.min(n.x0, n.x1), y = Math.min(n.y0, n.y1), w = Math.abs(n.x1 - n.x0), h = Math.abs(n.y1 - n.y0);
+  return w || h || n.livre ? [x, y, w, h] : [Math.floor(n.cx), Math.floor(n.cy), 1, 1];
+}
+const r2 = v => Math.round(v * 100) / 100;
+const pontoNevoa = (e, p) => e.altKey ? [r2(p.x), r2(p.y)] : [Math.round(p.x), Math.round(p.y)];   // Alt: sem encaixar na grade
+const vNevoa = () => nev.modo === 'esconder' ? 1 : 0;
+function addNevoa(pg, o) { enviar({ op:'change', id:pg.id, props:{ fogOps:[...opsDe(pg), o] } }); }
+function nevoaTudo(pg, v) { enviar({ op:'change', id:pg.id, props:{ fog:new Array(pg.w * pg.h).fill(v), fogOps:[] } }); }
+function desfazerNevoa(pg) {
+  const ops = opsDe(pg); if (!ops.length) return avisar('Nada para desfazer na névoa.');
+  enviar({ op:'change', id:pg.id, props:{ fogOps:ops.slice(0, -1) } });
+}
+function fecharPoli() {
+  const q = poli, pg = paginaAtual(); poli = null;
+  const pts = q.pts.filter((p, i) => !i || Math.hypot(p[0] - q.pts[i - 1][0], p[1] - q.pts[i - 1][1]) > .01);
+  if (pts.length >= 3) addNevoa(pg, { v:q.v, p:pts });
+  desenharNevoa(pg, px());
 }
 
 /* ---- luz dinâmica: paredes do MonTT, luz dos tokens e magias, visão de quem é meu ---- */
-const R = 16;                                    // resolução da máscara de visão: 16 px por quadrado
+let R = perf.luz;                                // resolução da máscara de visão: 16 (ou 8, no modo leve) px por quadrado
 const mascara = document.createElement('canvas'), tmp = document.createElement('canvas');
 let segsCache = { chave:'', segs:[] }, visaoCache = new Map();
 function paredes(pg) {
@@ -762,6 +1068,7 @@ function fontesDeLuz(pg) {
   const fontes = [];
   for (const [, t] of naPagina('token', pg)) if (t.luz && t.layer !== 'gm') fontes.push({ c:centro(t), luz:t.luz });
   for (const [, l] of naPagina('luz', pg)) if (l.luz) fontes.push({ c:[l.x, l.y], luz:l.luz });
+  for (const l of pg.luzes || []) if (!(pg.apagadas || {})[l.id]) fontes.push({ c:[l.x, l.y], luz:l.luz });   // props do MonTT
   return fontes;
 }
 let visivelA = null;                            // alpha da máscara por quadrado: quem eu enxergo agora
@@ -775,7 +1082,7 @@ function desenharLuz(pg, s) {
   const m = mascara.getContext('2d'), t = tmp.getContext('2d');
   m.clearRect(0, 0, W * R, H * R);
   const fontes = fontesDeLuz(pg), escuros = naPagina('luz', pg).filter(([, l]) => l.escuro);
-  const meus = naPagina('token', pg).filter(([, tk]) => (tk.owner || []).includes(quem) && tk.visao !== false);
+  const meus = naPagina('token', pg).filter(([, tk]) => dono(tk, quem) && tk.visao !== false);
   for (const [, tk] of meus) {
     const [ox, oy] = centro(tk);
     t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, W * R, H * R);
@@ -817,7 +1124,7 @@ function desenharLuz(pg, s) {
   c.globalCompositeOperation = 'source-over';
   // tokens dos outros só aparecem onde eu enxergo agora
   for (const [id, tk] of naPagina('token', pg)) {
-    if ((tk.owner || []).includes(quem)) continue;
+    if (dono(tk, quem)) continue;
     const n = tk.n || 1; let ve = false;
     for (let y = tk.y; y < tk.y + n && !ve; y++) for (let x = tk.x; x < tk.x + n && !ve; x++)
       ve = (visivelA[Math.round(y) * W + Math.round(x)] || 0) > 60;
@@ -843,7 +1150,7 @@ function corridasDePortas(pg) {                 // portas duplas viram uma só
 }
 function desenharPortas(pg, s) {
   for (const b of board.querySelectorAll('.porta')) b.remove();
-  if (!souGM() || !luzModo(pg)) return;
+  if (!souGM() || !(luzModo(pg) || (pg.folhas || []).length)) return;
   const portas = pg.portas || {};
   for (const d of corridasDePortas(pg)) {
     const aberta = d.ks.every(k => portas[k]), b = el('button', 'porta ' + (aberta ? 'aberta' : 'fechada'));
@@ -855,6 +1162,24 @@ function desenharPortas(pg, s) {
     };
     board.appendChild(b);
   }
+}
+
+// cada folha (vinda do MonTT) fica no vão da porta; aberta, gira 90° na dobradiça. Os elementos ficam vivos entre renders para a animação rodar
+function desenharFolhas(pg, s) {
+  const box = $('folhas'), portas = pg.portas || {}, vivas = new Set();
+  (pg.folhas || []).forEach((f, i) => {
+    const id = pg.id + ':' + i; vivas.add(id);
+    let e = box.querySelector(`[data-id="${CSS.escape(id)}"]`);
+    if (!e) { e = el('div', 'folha'); e.dataset.id = id; const im = el('img'); im.alt = ''; im.draggable = false; e.appendChild(im); box.appendChild(e); }
+    const im = e.firstChild, w = f.w * s, h = f.h * s;
+    if (im.getAttribute('src') !== f.img) im.src = f.img;
+    Object.assign(e.style, { left:f.x * s - w / 2 + 'px', top:f.y * s - h / 2 + 'px', width:w + 'px', height:h + 'px', transform:f.o === 'v' ? 'rotate(90deg)' : '' });
+    im.style.transformOrigin = `${50 + f.hinge * f.L / f.w * 50}% 50%`;
+    // a folha abre para o lado da dobradiça (side). Mapas enviados antes de o MonTT mandar side guardaram o giro invertido
+    const giro = f.side ? -f.hinge * f.side : -f.swing;
+    im.style.transform = f.ks.every(k => portas[k]) ? `rotate(${giro * 90}deg)` : '';
+  });
+  for (const e of [...box.children]) if (!vivas.has(e.dataset.id)) e.remove();
 }
 
 /* ---- áreas de magia (ficam no mapa) e luzes de magia ---- */
@@ -919,7 +1244,7 @@ function renderIniciativa() {
   const m = mesa(), ordem = m.turnorder || [], lista = $('iniLista');
   $('rodada').textContent = ordem.length ? `· rodada ${m.round || 1}` : '';
   lista.innerHTML = '';
-  if (!ordem.length) { lista.appendChild(el('li', 'vazio', 'Botão direito num token → Rolar iniciativa')); return; }
+  if (!ordem.length) { lista.appendChild(el('li', 'vazio', (layoutAtual === 'celular' ? 'Toque no seu token' : 'Botão direito num token') + ' → Rolar iniciativa')); return; }
   ordem.forEach((e, i) => {
     const li = el('li', i === (m.turn || 0) % ordem.length ? 'davez' : '');
     li.append(el('b', '', e.pr), el('span', '', e.name));
@@ -1057,6 +1382,13 @@ function pararMira() {
   render();
 }
 addEventListener('keydown', e => { if (e.key === 'Escape' && mira) pararMira(); });
+addEventListener('keydown', e => {                       // névoa: Enter fecha o polígono, Esc cancela, Ctrl+Z desfaz
+  if (ferramenta !== 'nevoa' || e.target.closest?.('input, textarea, select')) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); return desfazerNevoa(paginaAtual()); }
+  if (!poli) return;
+  if (e.key === 'Escape') { poli = null; desenharNevoa(paginaAtual(), px()); }
+  else if (e.key === 'Enter' && poli.pts.length >= 3) fecharPoli();
+});
 function areaDe(valor, a, b) {
   const snap = v => Math.round(v);               // ponto de origem nas interseções da grade (regra do 5e)
   let ang = Math.atan2(b.y - a.y, b.x - a.x);
@@ -1101,11 +1433,11 @@ function receberFx(m) {
   if (m.kind === 'magia') magias.push(novaMagia(m));
   if ((m.efeito === 'golpe' || m.efeito === 'flecha') && m.tok) {   // corte: avança; flecha: recua um pouco ao soltar
     const e = board.querySelector(`[data-id="${CSS.escape(m.tok)}"]`), d = Math.hypot(m.x2 - m.x, m.y2 - m.y) || 1, k = px() * (m.efeito === 'golpe' ? .35 : -.12) / d;
-    if (e) e.animate([{ transform:'none' }, { transform:`translate(${(m.x2 - m.x) * k}px,${(m.y2 - m.y) * k}px)`, offset:.3 }, { transform:'none' }], { duration:450, easing:'ease-out' });
+    if (e && perf.anim) e.animate([{ transform:'none' }, { transform:`translate(${(m.x2 - m.x) * k}px,${(m.y2 - m.y) * k}px)`, offset:.3 }, { transform:'none' }], { duration:450, easing:'ease-out' });
   }
   if (m.efeito === 'flecha') setTimeout(() => {   // o alvo sente o golpe: tranco para trás, tremida e um clarão
     const alvo = naPagina('token', paginaAtual()).find(([, t]) => { const [cx, cy] = centro(t); return cx === m.x2 && cy === m.y2; });
-    const e = alvo && board.querySelector(`[data-id="${CSS.escape(alvo[0])}"]`); if (!e) return;
+    const e = alvo && board.querySelector(`[data-id="${CSS.escape(alvo[0])}"]`); if (!e || !perf.anim) return;
     const d = Math.hypot(m.x2 - m.x, m.y2 - m.y) || 1, ux = (m.x2 - m.x) / d * px(), uy = (m.y2 - m.y) / d * px(), T = (a, b) => `translate(${ux * a - uy * b}px,${uy * a + ux * b}px)`;
     e.animate([{ transform:T(.22, 0), filter:'brightness(2.4)' }, { transform:T(-.06, .05), filter:'brightness(1.3)', offset:.35 },
       { transform:T(.04, -.04), offset:.6 }, { transform:'none', filter:'none' }], { duration:380, easing:'ease-out' });
@@ -1122,7 +1454,7 @@ function distPes(dx, dy) {                    // mesma regra do MonTT (5 ft por 
 // receitas: duração (ms) e partículas sorteadas uma vez
 const DUR = { onda:900, golpe:650, flecha:800, fogo:1400, raio:900, relampago:700, cura:1500, nuvem:3200, gelo:1000 };
 function novaMagia(m) {
-  const n = { flecha:6, fogo:46, cura:34, nuvem:16, gelo:18, raio:18, relampago:0 }[m.efeito] || 0;
+  const n = perf.anim ? { flecha:6, fogo:46, cura:34, nuvem:16, gelo:18, raio:18, relampago:0 }[m.efeito] || 0 : 0;   // leve: sem partículas
   const parts = Array.from({ length:n }, () => ({ a:Math.random() * 6.283, v:.4 + Math.random(), r:Math.random(), d:Math.random() }));
   return { ...m, t0:performance.now(), dur:DUR[m.efeito] || 1000, parts };
 }
@@ -1281,14 +1613,40 @@ function desenharFx() {
 }
 function quadrado(e) { const b = board.getBoundingClientRect(), s = px(); return { x:(e.clientX - b.left) / s, y:(e.clientY - b.top) / s }; }
 board.addEventListener('dblclick', e => {
+  if (ferramenta === 'sel') return;
+  if (ferramenta === 'nevoa') { if (poli) { if (poli.pts.length >= 3) fecharPoli(); else { poli = null; desenharNevoa(paginaAtual(), px()); } } return; }
   if (mira || e.target.closest('.tok, .porta') || !paginaAtual().id) return;
   const p = quadrado(e); postar('/fx', { kind:'ping', page:paginaAtual().id, x:p.x, y:p.y });
 });
 
 /* ---- arrastar tokens, régua (Shift) e mira ---- */
 let ultimoEnvio = 0, regua = null, miraInicio = null, ferramenta = '', traco = null;
+let selRet = null, grupo = null;                         // retângulo da seleção; tokens selecionados sendo arrastados juntos
+const tokEm = (pg, p) => naPagina('token', pg).filter(([, t]) => { const n = t.n || 1; return p.x >= t.x && p.x < t.x + n && p.y >= t.y && p.y < t.y + n; }).pop();
+function desenharSelRet() {
+  let d = $('selRet'); if (!d) { d = el('div'); d.id = 'selRet'; board.appendChild(d); }
+  d.hidden = !selRet; if (!selRet) return;
+  const s = px();
+  Object.assign(d.style, { left:Math.min(selRet.x0, selRet.x1) * s + 'px', top:Math.min(selRet.y0, selRet.y1) * s + 'px',
+    width:Math.abs(selRet.x1 - selRet.x0) * s + 'px', height:Math.abs(selRet.y1 - selRet.y0) * s + 'px' });
+}
+addEventListener('keydown', e => { if (e.key === 'Escape' && selTok.size && !e.target.closest?.('input, textarea, select')) { selTok.clear(); render(); } });
+// toque longo = botão direito (o iPhone não manda contextmenu; o Android manda, e aí este não repete)
+let ultimoMenu = 0;
 board.addEventListener('pointerdown', e => {
-  if (e.button !== 0) return;
+  if (e.pointerType !== 'touch') return;
+  const alvo = e.target, x = e.clientX, y = e.clientY;
+  const t = setTimeout(() => {
+    if (pinca || performance.now() - ultimoMenu < 1000) return;
+    if (arrastando) { const o = objs[arrastando.id]; [o.x, o.y] = arrastando.de; arrastando.el.classList.remove('drag'); arrastando = null; render(); }
+    pan = null; palco.classList.remove('puxando');
+    alvo.dispatchEvent(new MouseEvent('contextmenu', { bubbles:true, cancelable:true, clientX:x, clientY:y }));
+  }, 600);
+  const fim = ev => { if (ev.type !== 'pointermove' || Math.hypot(ev.clientX - x, ev.clientY - y) > 10) { clearTimeout(t); board.removeEventListener('pointermove', fim); removeEventListener('pointerup', fim); removeEventListener('pointercancel', fim); } };
+  board.addEventListener('pointermove', fim); addEventListener('pointerup', fim); addEventListener('pointercancel', fim);
+});
+board.addEventListener('pointerdown', e => {
+  if (e.button !== 0 || pinca) return;
   if (mira) { miraInicio = quadrado(e); board.setPointerCapture(e.pointerId); e.preventDefault(); return; }
   if (ferramenta === 'ping' && paginaAtual().id && !e.target.closest('.tok, .porta')) {
     const p = quadrado(e); postar('/fx', { kind:'ping', page:paginaAtual().id, x:p.x, y:p.y }); e.preventDefault(); return;
@@ -1296,6 +1654,34 @@ board.addEventListener('pointerdown', e => {
   if (ferramenta === 'desenho' && paginaAtual().id) {
     const p = quadrado(e); traco = [[p.x, p.y]];
     board.setPointerCapture(e.pointerId); e.preventDefault(); return;
+  }
+  if (ferramenta === 'nevoa' && paginaAtual().id) {     // névoa: a forma escolhida na paleta, no modo Revelar ou Esconder
+    const pg = paginaAtual(), p = quadrado(e), v = vNevoa(); e.preventDefault();
+    if (nev.forma === 'poli') {                         // cada clique é um canto; clicar no primeiro (ou duplo clique, ou Enter) fecha
+      if (!poli) poli = { pts:[], cur:null, v };
+      if (poli.pts.length >= 3 && Math.hypot(p.x - poli.pts[0][0], p.y - poli.pts[0][1]) < .6) return fecharPoli();
+      poli.pts.push(pontoNevoa(e, p)); return desenharNevoa(pg, px());
+    }
+    if (nev.forma === 'sala') {                         // a sala inteira que o clique pegou, até as paredes e portas fechadas
+      const x = Math.floor(p.x), y = Math.floor(p.y); if (x < 0 || y < 0 || x >= pg.w || y >= pg.h) return;
+      const idx = Luz.sala(pg, x, y, pg.portas || {});
+      if (idx.length === pg.w * pg.h) return avisar('Nenhuma parede fecha essa sala. Use o retângulo ou o polígono.');
+      return addNevoa(pg, { v, q:idx.map(i => [i % pg.w, Math.floor(i / pg.w)]) });
+    }
+    board.setPointerCapture(e.pointerId);
+    if (nev.forma === 'pincel') pincel = { v, b:nev.raio, p:[[r2(p.x), r2(p.y)]] };
+    else { const [x, y] = pontoNevoa(e, p); nevoaSel = { x0:x, y0:y, x1:x, y1:y, cx:p.x, cy:p.y, livre:e.altKey, v }; }
+    return desenharNevoa(pg, px());
+  }
+  if (ferramenta === 'sel' && paginaAtual().id) {       // Selecionar vários: retângulo no vazio; num token, arrasta o grupo
+    const pg = paginaAtual(), p = quadrado(e), hit = tokEm(pg, p); e.preventDefault(); board.setPointerCapture(e.pointerId);
+    if (hit && e.shiftKey) { selTok.has(hit[0]) ? selTok.delete(hit[0]) : selTok.add(hit[0]); return render(); }
+    if (hit) {
+      if (!selTok.has(hit[0])) { selTok.clear(); selTok.add(hit[0]); }
+      grupo = { p0:p, de:new Map([...selTok].filter(id => objs[id] && objs[id].page === pg.id).map(id => [id, [objs[id].x, objs[id].y]])) };
+      return render();
+    }
+    selRet = { x0:p.x, y0:p.y, x1:p.x, y1:p.y, soma:e.shiftKey }; return desenharSelRet();
   }
   if (ferramenta === 'texto' && paginaAtual().id) {
     const p = quadrado(e); e.preventDefault();
@@ -1309,7 +1695,7 @@ board.addEventListener('pointerdown', e => {
   }
   if (ferramenta) return;                               // com ferramenta ativa, nada de arrastar token
   const tk = e.target.closest('.tok'); if (!tk) return;
-  const t = objs[tk.dataset.id]; if (!meu(t)) return;
+  const t = objs[tk.dataset.id]; if (!meu(t)) return;   // não é meu: um toque num aliado abre as habilidades (no click, abaixo)
   const p = quadrado(e);
   arrastando = { id:tk.dataset.id, el:tk, dx:p.x - t.x, dy:p.y - t.y, de:[t.x, t.y] };
   tk.classList.add('drag'); tk.setPointerCapture(e.pointerId);
@@ -1320,6 +1706,24 @@ board.addEventListener('pointermove', e => {
     if (mira.tipo === 'area') { previa = { area:areaDe(mira.valor, miraInicio, p) }; desenharAreas(paginaAtual(), px()); }
     return;
   }
+  if (selRet) { selRet.x1 = p.x; selRet.y1 = p.y; desenharSelRet(); return; }
+  if (grupo) {                                   // o grupo anda junto na tela; a mesa recebe ao soltar
+    const dx = p.x - grupo.p0.x, dy = p.y - grupo.p0.y;
+    for (const [id, [x, y]] of grupo.de) if (objs[id]) { objs[id].x = x + dx; objs[id].y = y + dy; }
+    render(); return;
+  }
+  if (ferramenta === 'nevoa' && nev.forma === 'pincel') nevCursor = [p.x, p.y];
+  if (pincel) {                                  // pincel: guarda um ponto a cada quarto de raio
+    const u = pincel.p[pincel.p.length - 1];
+    if (Math.hypot(p.x - u[0], p.y - u[1]) > pincel.b / 4) pincel.p.push([r2(p.x), r2(p.y)]);
+    desenharNevoa(paginaAtual(), px()); return;
+  }
+  if (poli) { poli.cur = pontoNevoa(e, p); desenharNevoa(paginaAtual(), px()); return; }
+  if (nevoaSel) {
+    [nevoaSel.x1, nevoaSel.y1] = pontoNevoa(e, p); nevoaSel.livre = nevoaSel.livre || e.altKey;
+    desenharNevoa(paginaAtual(), px()); return;
+  }
+  if (nevCursor) { if (ferramenta !== 'nevoa' || nev.forma !== 'pincel') nevCursor = null; desenharNevoa(paginaAtual(), px()); }
   if (traco) {                                   // desenhando: só guarda pontos que andaram um pouco
     const u = traco[traco.length - 1];
     if (Math.hypot(p.x - u[0], p.y - u[1]) > .06) { traco.push([p.x, p.y]); desenharAreas(paginaAtual(), px()); }
@@ -1346,8 +1750,36 @@ board.addEventListener('pointermove', e => {
     postar('/fx', mudou ? r : { ...r, fim:true });
   }
 });
+// ponytail: o grupo só vai para a mesa ao soltar (uma op por token); os outros veem o pulo, não o arraste
 function soltar(e) {
+  if (selRet) {
+    const r = selRet; selRet = null; desenharSelRet();
+    if (e) {
+      const x0 = Math.min(r.x0, r.x1), x1 = Math.max(r.x0, r.x1), y0 = Math.min(r.y0, r.y1), y1 = Math.max(r.y0, r.y1);
+      if (!r.soma) selTok.clear();
+      for (const [id, t] of naPagina('token', paginaAtual())) { const [cx, cy] = centro(t); if (cx >= x0 && cx <= x1 && cy >= y0 && cy <= y1) selTok.add(id); }
+    }
+    return render();
+  }
+  if (grupo) {
+    const g = grupo, pg = paginaAtual(); grupo = null;
+    const p = e && e.clientX != null ? quadrado(e) : g.p0;     // cancelado: volta tudo
+    const solto = semGrade !== !!(e && e.altKey), arred = v => solto ? Math.round(v * 100) / 100 : Math.round(v);
+    let dx = arred(p.x - g.p0.x), dy = arred(p.y - g.p0.y);
+    for (const [id, [x, y]] of g.de) {                         // o grupo para na borda do mapa sem se desmanchar
+      const n = (objs[id] || {}).n || 1;
+      dx = Math.max(-x, Math.min(pg.w - n - x, dx)); dy = Math.max(-y, Math.min(pg.h - n - y, dy));
+    }
+    for (const [id, [x, y]] of g.de) {
+      const t = objs[id]; if (!t) continue;
+      t.x = x + dx; t.y = y + dy;
+      if (dx || dy) enviar({ op:'change', id, props:{ x:t.x, y:t.y } });
+    }
+    return render();
+  }
   if (mira && miraInicio) { const a = miraInicio; miraInicio = null; concluirMira(a, e && e.clientX != null ? quadrado(e) : a); return; }
+  if (nevoaSel) { const n = nevoaSel, r = retNevoa(n); nevoaSel = null; if (e && r[2] && r[3]) addNevoa(paginaAtual(), { v:n.v, r:r.map(r2) }); desenharNevoa(paginaAtual(), px()); return; }
+  if (pincel) { const o = pincel; pincel = null; if (e) addNevoa(paginaAtual(), o); desenharNevoa(paginaAtual(), px()); return; }
   if (traco) {
     const pts = traco.map(([x, y]) => [Math.round(x * 100) / 100, Math.round(y * 100) / 100]); traco = null;
     if (pts.length > 1) enviar({ op:'add', type:'desenho', id:'w-' + crypto.randomUUID().slice(0, 12), props:{ page:paginaAtual().id, pts, cor:$('corDesenho').value, w:.08 } });
@@ -1356,8 +1788,10 @@ function soltar(e) {
   if (regua) { regua = null; delete reguas[eu.nome]; desenharFx(); postar('/fx', { kind:'regua', page:paginaAtual().id, x:0, y:0, fim:true }); return; }
   if (!arrastando) return;
   const { id, el:tk, de } = arrastando, t = objs[id], pg = paginaAtual(), n = t.n || 1;
-  t.x = Math.max(0, Math.min(pg.w - n, Math.round(t.x)));   // encaixa na grade
-  t.y = Math.max(0, Math.min(pg.h - n, Math.round(t.y)));
+  // encaixa na grade; o mestre pode soltar livre (botão do ímã, ou Alt invertendo)
+  const solto = souGM() && (semGrade !== !!(e && e.altKey)), arred = v => solto ? Math.round(v * 100) / 100 : Math.round(v);
+  t.x = Math.max(0, Math.min(pg.w - n, arred(t.x)));
+  t.y = Math.max(0, Math.min(pg.h - n, arred(t.y)));
   // com a luz dinâmica ligada, jogador não atravessa parede (o mestre pode)
   // ponytail: conferido só aqui no navegador; o servidor confia (entre amigos basta)
   if (!souGM() && luzModo(pg) && Luz.cruzaParede(de[0] + n / 2, de[1] + n / 2, t.x + n / 2, t.y + n / 2, paredes(pg))) {
@@ -1381,6 +1815,7 @@ function abrirMenu(e) {
 }
 function opcoes(sel, pares, atual) { for (const [v, t] of pares) sel.appendChild(Object.assign(el('option', '', t), { value:v, selected:v === atual })); return sel; }
 board.addEventListener('contextmenu', e => {
+  ultimoMenu = performance.now();
   if (mira) { e.preventDefault(); return pararMira(); }
   const tk = e.target.closest('.tok');
   if (!tk) return menuDaArea(e);
@@ -1396,16 +1831,51 @@ function mostrarBolinhas(id) {                       // três bolinhas embaixo d
   b.style.left = r.left + r.width / 2 + 'px';
   b.style.top = r.bottom + (t.name ? 22 : 8) + 'px';    // abaixo do nome (e da barra de PV)
   bolinhasDe = id; b.hidden = false; menu.hidden = true;
+  mostrarHabs(id, false);
 }
+// aliado: Padrão, Especial e Suprema em cima do token, para o dono da ficha e o mestre
+function mostrarHabs(id, acertou) {
+  const hb = $('habBol'), tk = board.querySelector(`.tok[data-id="${CSS.escape(id)}"]`), t = objs[id], f = t && objs[t.ficha];
+  if (!tk || !ehAliado(f) || !meu(f)) { hb.hidden = true; return; }
+  const a = f.attrs || {}, r = tk.getBoundingClientRect();
+  for (const [h, titulo] of HABS.slice(0, 3)) {
+    const b = hb.querySelector(`[data-h="${h}"]`), [ok, motivo] = estadoHab(a, h), nome = a[h + '_n'] || titulo, lim = limHab(a, h);
+    b.classList.toggle('off', !ok);
+    b.title = `${titulo}: ${nome}` + (ok ? (lim ? ` (${Math.max(0, lim - (+a[usosKey(h)] || 0))}/${lim} usos)` : '') : ` (${motivo})`);
+    b.setAttribute('aria-label', b.title);
+  }
+  hb.querySelector('[data-h="suprema"] small').textContent = `${Math.min(3, +a.acertos || 0)}/3`;
+  hb.querySelector('[data-acertou]').hidden = !acertou || (+a.acertos || 0) >= 3;
+  hb.style.left = r.left + r.width / 2 + 'px';
+  hb.style.top = r.top - 10 + 'px';
+  hb.hidden = false;
+}
+board.addEventListener('click', e => {               // token que não movo, mas a ficha de aliado é minha (ou de Todos)
+  const tk = e.target.closest('.tok'); if (!tk || ferramenta) return;
+  const t = objs[tk.dataset.id]; if (!t || meu(t) || !ehAliado(objs[t.ficha]) || !meu(objs[t.ficha])) return;
+  bolinhasDe = tk.dataset.id; mostrarHabs(tk.dataset.id, false);
+});
+$('habBol').onclick = async e => {
+  const b = e.target.closest('button'), id = bolinhasDe, t = objs[id], fid = t && t.ficha; if (!b || !objs[fid]) return;
+  if (b.dataset.acertou !== undefined) {           // o golpe acertou: +1 acerto (até 3)
+    mudarAttrs(fid, { acertos:Math.min(3, (+objs[fid].attrs.acertos || 0) + 1) });
+    return mostrarHabs(id, false);
+  }
+  const h = b.dataset.h, usou = await usarHab(fid, h);
+  if (objs[id]) mostrarHabs(id, usou && (h === 'padrao' || h === 'especial'));   // depois de Padrão ou Especial: "Acertou +1"
+};
 $('bolinhas').onclick = e => {
   const b = e.target.closest('[data-b]'), id = bolinhasDe; if (!b || !objs[id]) return;
   const r = b.getBoundingClientRect(), t = objs[id];
-  $('bolinhas').hidden = true;
+  $('bolinhas').hidden = true; $('habBol').hidden = true;
   if (b.dataset.b === 'ficha') return abrir(t.ficha);
   menuToken(id, b.dataset.b, { clientX:r.left, clientY:r.bottom + 6 });
 };
-addEventListener('pointerdown', e => { if (!$('bolinhas').contains(e.target)) $('bolinhas').hidden = true; });
-document.querySelector('main').addEventListener('scroll', () => { $('bolinhas').hidden = true; });
+addEventListener('pointerdown', e => {
+  if ($('bolinhas').contains(e.target) || $('habBol').contains(e.target) || $('pergunta').contains(e.target)) return;
+  $('bolinhas').hidden = true; $('habBol').hidden = true;
+});
+document.querySelector('main').addEventListener('scroll', () => { $('bolinhas').hidden = true; $('habBol').hidden = true; });
 function menuToken(id, parte, e) {                   // parte: 'config' (iniciativa, luz, PV e o que é do mestre) ou 'cond'
   const t = objs[id];
   menu.innerHTML = '';
@@ -1425,6 +1895,10 @@ function menuToken(id, parte, e) {                   // parte: 'config' (iniciat
   menu.appendChild(lz);
   if (souGM() || (f && meu(f))) { const b = el('button', '', 'PV…'); b.dataset.a = 'pv'; menu.appendChild(b); }
   if (souGM()) {
+    const varios = selTok.has(id) && selTok.size > 1;
+    const tg = el('label', '', varios ? `Tag (${selTok.size} selecionados) ` : 'Tag ');
+    tg.appendChild(opcoes(el('select'), Object.entries(TAGS), tagDe(t))).dataset.campo = 'kind';
+    menu.appendChild(tg);
     const fl = el('label', '', 'Ficha ');
     fl.appendChild(opcoes(el('select'), [['', 'sem ficha'], ...doTipo('character').map(([cid, c]) => [cid, c.name || 'Sem nome'])], t.ficha || '')).dataset.campo = 'ficha';
     menu.appendChild(fl);
@@ -1433,11 +1907,17 @@ function menuToken(id, parte, e) {                   // parte: 'config' (iniciat
     const vis = el('label'); const cb = Object.assign(el('input'), { type:'checkbox', checked:t.visao !== false }); cb.dataset.campo = 'visao';
     vis.append(cb, ' Enxerga (dá visão ao dono)');
     const jogadores = doTipo('player').filter(([, p]) => !p.gm).map(([, p]) => p.name);
-    const dono = (t.owner || [])[0] || '';
-    if (dono && !jogadores.includes(dono)) jogadores.push(dono);      // dono que ainda não entrou nesta sessão
+    const donoT = (t.owner || []).includes('*') ? '*' : (t.owner || [])[0] || '';
+    if (donoT && donoT !== '*' && !jogadores.includes(donoT)) jogadores.push(donoT);      // dono que ainda não entrou nesta sessão
     const ql = el('label', '', 'Quem pode mover ');
-    ql.appendChild(opcoes(el('select'), [['', 'Só o mestre'], ...jogadores.sort().map(n => [n, n])], dono)).dataset.campo = 'owner';
+    ql.appendChild(opcoes(el('select'), [['', 'Só o mestre'], ['*', 'Todos'], ...jogadores.sort().map(n => [n, n])], donoT)).dataset.campo = 'owner';
     menu.append(dv, vis, ql);
+    const pags = doTipo('page');
+    if (pags.length > 1) {
+      const al = el('label', '', 'Andar ');
+      al.appendChild(opcoes(el('select'), pags.map(([pid, p]) => [pid, p.name || pid]), t.page || '')).dataset.campo = 'page';
+      menu.appendChild(al);
+    }
     const vb = el('button', '', t.layer === 'gm' ? 'Mostrar aos jogadores' : 'Esconder dos jogadores'); vb.dataset.a = 'vis';
     const del = el('button', '', 'Apagar token'); del.dataset.a = 'del';
     menu.append(vb, del);
@@ -1448,9 +1928,11 @@ function menuToken(id, parte, e) {                   // parte: 'config' (iniciat
     const c = ev.target.dataset.campo;
     if (c === 'luz') enviar({ op:'change', id, props:{ luz:LUZES[ev.target.value] } });
     if (c === 'dv') enviar({ op:'change', id, props:{ dv:+ev.target.value } });
+    if (c === 'kind') for (const tid of selTok.has(id) ? selTok : [id]) if (objs[tid]) enviar({ op:'change', id:tid, props:{ kind:ev.target.value } });
     if (c === 'ficha') enviar({ op:'change', id, props:{ ficha:ev.target.value || null } });
     if (c === 'visao') enviar({ op:'change', id, props:{ visao:ev.target.checked } });
     if (c === 'owner') enviar({ op:'change', id, props:{ owner:ev.target.value ? [ev.target.value] : [] } });
+    if (c === 'page') { menu.hidden = true; moverToken(id, ev.target.value); }
   };
   menu.onclick = async ev => {
     const c = ev.target.dataset.cond;
@@ -1503,7 +1985,174 @@ addEventListener('pointerdown', e => {
   if (!$('magia').contains(e.target) && e.target !== $('btnMagia')) $('magia').hidden = true;
 });
 
-$('pagina').onchange = e => enviar({ op:'change', id:'mesa', props:{ page:e.target.value } });
+$('pagina').onchange = e => todosPara(e.target.value);
+
+/* ---- aba Mapa (mestre): andares, em que andar está cada jogador, luz e luzes dos props ---- */
+function moverToken(id, pid) {
+  const t = objs[id], p = objs[pid], n = t.n || 1; if (!p || t.page === pid) return;
+  enviar({ op:'change', id, props:{ page:pid, x:Math.max(0, Math.min(t.x, p.w - n)), y:Math.max(0, Math.min(t.y, p.h - n)) } });
+}
+// leva os tokens do jogador junto, a não ser que ele já tenha um token lá (subiu a escada: mesmo x, y)
+function levarTokens(nome, pid) {
+  const seus = doTipo('token').filter(([, t]) => (t.owner || []).includes(nome));
+  if (!seus.some(([, t]) => t.page === pid)) for (const [id] of seus) moverToken(id, pid);
+}
+function jogadorPara(nome, pid) {
+  enviar({ op:'change', id:'mesa', props:{ onde:{ ...(mesa().onde || {}), [nome]:pid } } });
+  levarTokens(nome, pid);
+}
+function todosPara(pid) {
+  for (const [, p] of doTipo('player')) if (!p.gm && paginaDe(p.name) !== pid) levarTokens(p.name, pid);
+  enviar({ op:'change', id:'mesa', props:{ page:pid, onde:{} } });
+}
+let assinaturaMapa = '';
+function renderMapa(pg) {
+  const pags = doTipo('page'), todosJog = doTipo('player').filter(([, p]) => !p.gm).map(([, p]) => p), jogs = todosJog.map(p => p.name).sort();
+  const sig = JSON.stringify([pg.id, verComo, mesa().page, mesa().onde, pags.map(([id, p]) => [id, p.name, p.w, p.h, p.img, p.grade, (p.fog || []).filter(Boolean).length, p.luzModo, p.explorer, p.luzes, p.apagadas]), todosJog.map(p => [p.name, p.online])]);
+  if (sig === assinaturaMapa) return;               // não refaz enquanto um select está aberto
+  assinaturaMapa = sig;
+  const box = $('aba-mapa'); box.innerHTML = '';
+  const tit = t => box.appendChild(el('p', 'ctit', t));
+  const linha = (atual) => box.appendChild(el('div', 'linha' + (atual ? ' atual' : '')));
+  const texto = (l, nome, sub) => { const s = el('span'); s.append(el('b', '', nome)); if (sub) s.appendChild(el('small', '', sub)); l.appendChild(s); };
+  const botao = (l, t, dados, title) => { const b = el('button', '', t); b.type = 'button'; Object.assign(b.dataset, dados); if (title) b.title = title; l.appendChild(b); return b; };
+  const campo = (l, tipo, valor, dados, extra) => { const i = Object.assign(el('input'), { type:tipo, value:valor, ...extra }); Object.assign(i.dataset, dados); l.appendChild(i); return i; };
+
+  let l = linha(false); botao(l, 'Importar imagem…', { novo:'img' }, 'Uma imagem vira um mapa novo (também dá para soltar o arquivo aqui)'); botao(l, 'Mapa em branco', { novo:'branco' });
+  // o MonTT aberto daqui já vem com o link do mestre: o "Enviar ao Nothic" dele cai nesta mesa
+  const mt = Object.assign(el('a', '', 'Abrir o MonTT'), { href:'MonTT.html' + Q, target:'_blank', rel:'noopener', title:'Monte o mapa e use “Enviar ao Nothic”: ele aparece aqui como um andar' });
+  mt.style.cssText = 'margin-left:auto; color:#f4d58a; font-size:12px'; l.appendChild(mt);
+  if (!pags.length) box.appendChild(el('p', 'dica', 'Nenhum mapa ainda. Importe uma imagem ou envie um andar pelo MonTT (“Enviar ao Nothic”).'));
+
+  if (pags.length) tit('Andares');
+  for (const [id, p] of pags) {
+    const quem = jogs.filter(n => paginaDe(n) === id), l = linha(id === pg.id);
+    texto(l, p.name || id, [id === pg.id && 'você está vendo', quem.length ? quem.join(', ') : 'nenhum jogador'].filter(Boolean).join(' · '));
+    botao(l, 'Ver', { ver:id }, 'Olhar este andar (só na sua tela)').disabled = id === pg.id && !verComo;
+    botao(l, 'Todos aqui', { todos:id }, 'Leva todos os jogadores (e os tokens deles) para este andar');
+    botao(l, '🗑', { apagarPg:id }, 'Apagar este mapa (e os tokens, áreas e desenhos nele)').setAttribute('aria-label', 'Apagar ' + (p.name || id));
+  }
+  if (jogs.length && pags.length > 1) {
+    tit('Onde está cada jogador');
+    for (const n of jogs) {
+      const l = linha(false); texto(l, n);
+      l.appendChild(opcoes(el('select'), pags.map(([id, p]) => [id, p.name || id]), paginaDe(n))).dataset.jog = n;
+    }
+    box.appendChild(el('p', 'dica', 'Trocar o andar leva o token do jogador junto, no mesmo lugar (escada). Tokens soltos: botão direito → Andar.'));
+  }
+  if (todosJog.length) {
+    tit('Jogadores');
+    for (const p of todosJog.sort((a, b) => a.name.localeCompare(b.name))) {
+      l = linha(false); texto(l, p.name, p.online ? 'conectado' : 'fora da mesa');
+      botao(l, 'Remover', { tirar:p.name }, p.online ? 'Está conectado: ele precisa sair antes' : 'Tira o jogador da lista (tokens e fichas ficam)').disabled = p.online;
+    }
+  }
+  if (!pg.id) return;
+  tit('Este andar: ' + (pg.name || pg.id));
+  l = linha(false); texto(l, 'Nome'); campo(l, 'text', pg.name || '', { campo:'name' }, { style:'flex:2' });
+  l = linha(false); texto(l, 'Tamanho', 'em quadrados (a imagem estica junto)');
+  campo(l, 'number', pg.w, { campo:'w' }, { min:1, max:200, style:'width:58px' }); l.append('×');
+  campo(l, 'number', pg.h, { campo:'h' }, { min:1, max:200, style:'width:58px' });
+  l = linha(false); texto(l, 'Mostrar grade', pg.img ? 'por cima da imagem, para alinhar' : 'mapa sem imagem: sempre tem grade');
+  campo(l, 'checkbox', '', { campo:'grade' }, { checked:!pg.img || !!pg.grade, disabled:!pg.img });
+  l = linha(false);
+  botao(l, pg.img ? 'Trocar imagem…' : 'Pôr imagem…', { acao:'imagem' }); botao(l, 'Duplicar', { acao:'dup' }); botao(l, 'Apagar', { acao:'apagar' });
+  tit('Névoa de guerra');
+  l = linha(false); botao(l, 'Ferramenta de névoa', { acao:'pincel' }, 'Revelar ou esconder com retângulo, polígono, pincel ou sala');
+  botao(l, 'Cobrir tudo', { acao:'cobrir' }); botao(l, 'Revelar tudo', { acao:'revelar' });
+  l = linha(false); texto(l, 'Luz dinâmica');
+  l.appendChild(opcoes(el('select'), [['', 'Desligada'], ['dia', 'Dia'], ['noite', 'Noite']], luzModo(pg))).dataset.campo = 'luzModo';
+  l = linha(false); texto(l, 'Explorer', 'jogadores lembram, em cinza, onde já estiveram');
+  const ex = Object.assign(el('input'), { type:'checkbox', checked:pg.explorer !== false }); ex.dataset.campo = 'explorer'; l.appendChild(ex);
+  const luzes = pg.luzes || [], apag = pg.apagadas || {};
+  tit('Luzes dos props' + (luzes.length ? ` (${luzes.filter(z => !apag[z.id]).length}/${luzes.length} acesas)` : ''));
+  if (!luzes.length) box.appendChild(el('p', 'dica', 'Nenhum prop com luz neste andar. No MonTT, selecione um prop, escolha “Luz no Nothic” e reenvie o andar.'));
+  else {
+    l = linha(false); botao(l, 'Acender todas', { luzes:'on' }); botao(l, 'Apagar todas', { luzes:'off' });
+    if (!luzModo(pg)) box.appendChild(el('p', 'dica', 'A luz dinâmica está desligada: as luzes só contam quando ela estiver em Dia ou Noite.'));
+    for (const z of luzes) {
+      l = linha(false); texto(l, z.nome, `${z.luz[0]}/${z.luz[1]} ft · quadrado ${Math.floor(z.x) + 1}, ${Math.floor(z.y) + 1}`);
+      const cb = Object.assign(el('input'), { type:'checkbox', checked:!apag[z.id], title:'Acesa' }); cb.dataset.luz = z.id; l.appendChild(cb);
+    }
+  }
+}
+// importar imagem como mapa (como no Roll20: 70 px por quadrado de padrão; ajusta depois em Tamanho)
+// o input mora na página (um input solto pode sumir antes do arquivo chegar, no navegador do app)
+const escolherImagem = () => new Promise(ok => {
+  const i = $('mapaArq'); i.value = '';
+  i.onchange = () => ok(i.files[0] || null); i.click();
+});
+async function subirImagem(f) {
+  if (!f || !f.type.startsWith('image/')) return null;
+  const [{ img }, bmp] = await Promise.all([lerArquivo(f), createImageBitmap(f)]);
+  return { img, iw:bmp.width, ih:bmp.height };
+}
+const novoIdPagina = () => 'p-' + crypto.randomUUID().slice(0, 12);
+function irPara(id) { gmPag = id; verComo = ''; selTok.clear(); render(); }
+async function importarMapa(f) {
+  try {
+    const r = await subirImagem(f); if (!r) return;
+    const larg = +(await perguntar(`Largura do mapa em quadrados (a imagem tem ${r.iw}×${r.ih} px):`, Math.max(1, Math.round(r.iw / 70)))); if (!larg) return;
+    const w = Math.min(200, Math.round(larg)), h = Math.max(1, Math.min(200, Math.round(w * r.ih / r.iw))), id = novoIdPagina();
+    await enviar({ op:'add', type:'page', id, props:{ name:f.name.replace(/\.[^.]+$/, ''), w, h, img:r.img, grade:true } });
+    if (!mesa().page) await enviar({ op:'add', type:'campaign', id:'mesa', merge:true, props:{ page:id } });
+    irPara(id);
+  } catch (err) { avisar('Não deu para importar: ' + err.message); }
+}
+async function apagarPagina(pg) {
+  const nela = Object.entries(objs).filter(([, o]) => o.page === pg.id);
+  if (!await confirmar(`Apagar “${pg.name || pg.id}” e ${nela.length} coisa(s) nele (tokens, áreas, desenhos)? Não dá para desfazer.`)) return;
+  const resto = doTipo('page').map(([id]) => id).filter(id => id !== pg.id)[0] || '';
+  const onde = Object.fromEntries(Object.entries(mesa().onde || {}).filter(([, p]) => p !== pg.id));
+  await enviar({ op:'add', type:'campaign', id:'mesa', merge:true, props:{ onde, ...(mesa().page === pg.id ? { page:resto } : {}) } });
+  for (const [id] of nela) enviar({ op:'destroy', id });
+  await enviar({ op:'destroy', id:pg.id }); gmPag = '';
+}
+const abaMapa = $('aba-mapa');
+abaMapa.addEventListener('dragover', e => { if (e.dataTransfer.types.includes('Files')) e.preventDefault(); });
+abaMapa.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) { e.preventDefault(); importarMapa(f); } });
+abaMapa.onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const pg = paginaAtual(), d = b.dataset;
+  if (d.ver) irPara(d.ver);
+  if (d.todos) todosPara(d.todos);
+  if (d.apagarPg && objs[d.apagarPg]) apagarPagina({ ...objs[d.apagarPg], id:d.apagarPg });
+  if (d.luzes) enviar({ op:'change', id:pg.id, props:{ apagadas:d.luzes === 'on' ? {} : Object.fromEntries((pg.luzes || []).map(z => [z.id, true])) } });
+  if (d.novo === 'img') importarMapa(await escolherImagem());
+  if (d.novo === 'branco') {
+    const nome = await perguntar('Nome do mapa:', 'Mapa ' + (doTipo('page').length + 1)); if (!nome) return;
+    const id = novoIdPagina(); await enviar({ op:'add', type:'page', id, props:{ name:nome, w:20, h:15 } });
+    if (!mesa().page) await enviar({ op:'add', type:'campaign', id:'mesa', merge:true, props:{ page:id } });
+    irPara(id);
+  }
+  if (d.acao === 'imagem') {
+    const r = await subirImagem(await escolherImagem()).catch(err => avisar(err.message)); if (!r) return;
+    enviar({ op:'change', id:pg.id, props:{ img:r.img, topo:null, folhas:[], grade:true } });   // a imagem nova não tem as paredes nem as portas do MonTT
+  }
+  if (d.acao === 'dup') {
+    const { id: velho, ...props } = pg, id = novoIdPagina();
+    await enviar({ op:'add', type:'page', id, props:{ ...props, name:(pg.name || velho) + ' (cópia)' } }); irPara(id);
+  }
+  if (d.acao === 'apagar') apagarPagina(pg);
+  if (d.acao === 'cobrir') nevoaTudo(pg, 1);
+  if (d.acao === 'revelar') nevoaTudo(pg, 0);
+  if (d.acao === 'pincel') document.querySelector('#ferramentas [data-ferr="nevoa"]').click();
+  if (d.tirar && await confirmar(`Remover ${d.tirar} da mesa? Os tokens e fichas dele ficam; se ele entrar de novo pelo link, volta para a lista.`)) {
+    const { [d.tirar]:_, ...onde } = mesa().onde || {};
+    enviar({ op:'add', type:'campaign', id:'mesa', merge:true, props:{ onde } });
+    enviar({ op:'destroy', id:'pl-' + d.tirar });
+  }
+};
+abaMapa.onchange = e => {
+  const t = e.target, pg = paginaAtual();
+  if (t.dataset.campo === 'name' && t.value.trim()) enviar({ op:'change', id:pg.id, props:{ name:t.value.trim() } });
+  if (t.dataset.campo === 'w' || t.dataset.campo === 'h') { const v = Math.round(+t.value); if (v >= 1 && v <= 200) enviar({ op:'change', id:pg.id, props:{ [t.dataset.campo]:v, fog:null, fogOps:null } }); }
+  if (t.dataset.campo === 'grade') enviar({ op:'change', id:pg.id, props:{ grade:t.checked } });
+  if (t.dataset.jog) jogadorPara(t.dataset.jog, t.value);
+  if (t.dataset.campo === 'luzModo') enviar({ op:'change', id:pg.id, props:{ luzModo:t.value } });
+  if (t.dataset.campo === 'explorer') enviar({ op:'change', id:pg.id, props:{ explorer:t.checked } });
+  if (t.dataset.luz) { const a = { ...(pg.apagadas || {}) }; if (t.checked) delete a[t.dataset.luz]; else a[t.dataset.luz] = true; enviar({ op:'change', id:pg.id, props:{ apagadas:a } }); }
+};
 $('luzModo').onchange = e => enviar({ op:'change', id:paginaAtual().id, props:{ luzModo:e.target.value } });
 $('explorer').onchange = e => enviar({ op:'change', id:paginaAtual().id, props:{ explorer:e.target.checked } });
 $('verComo').onchange = e => { verComo = e.target.value; render(); };
@@ -1532,6 +2181,7 @@ function mostrarAba(a) {
   for (const d of document.querySelectorAll('aside .aba')) d.hidden = d.id !== 'aba-' + a;
   $('abas').querySelector(`[data-aba="${a}"]`).classList.remove('novo');
   if (a === 'chat') { const c = $('msgs'); c.scrollTop = c.scrollHeight; }
+  if (a === 'config') { renderCampanhas(); renderDesempenho(); }
 }
 $('abas').onclick = e => { const b = e.target.closest('[data-aba]'); if (b) mostrarAba(b.dataset.aba); };
 
@@ -1550,19 +2200,61 @@ function listar(ul, itens, vazio, detalhe) {
 function renderDiario() {
   const porNome = t => doTipo(t).sort((a, b) => (a[1].name || '').localeCompare(b[1].name || ''));
   const fichas = porNome('character'), docs = porNome('handout'), modelos = porNome('modelo');
-  const sig = JSON.stringify([janela, souGM(), [...fichas, ...docs, ...modelos].map(([id, o]) => [id, o.name, o.owner, o.ver, !!o.pdf, o.img, !!o.text, o.n, o.ficha])]);
+  const sig = JSON.stringify([janela, souGM(), [...fichas, ...docs, ...modelos].map(([id, o]) => [id, o.name, o.owner, o.ver, !!o.pdf, o.img, !!o.text, o.n, o.ficha, o.pasta, o.kind, (o.attrs || {}).ficha, (o.attrs || {}).tag, (o.attrs || {}).nivel, (o.attrs || {}).coracoes])]);
   if (sig === assinaturaDiario) return;            // não refaz a lista a cada token que anda (quebraria o arraste)
   assinaturaDiario = sig;
   listar($('listaFichas'), fichas, souGM() ? 'Nenhuma ficha ainda. “+ Ficha” cria uma.' : 'Nenhuma ficha sua ainda. “+ Ficha” cria a sua.',
-    o => (o.owner || []).join(', ') || 'do mestre');
+    o => ehAliado(o) ? `Aliado · nível ${+o.attrs.nivel || 1}${+o.attrs.coracoes ? ' · ' + '♥'.repeat(+o.attrs.coracoes) : ''}`
+      : ehStatblock(o) ? 'Statblock · ' + (TAGS[o.attrs.tag] || 'Inimigo') : (o.owner || []).map(n => n === '*' ? 'Todos' : n).join(', ') || 'do mestre');
   for (const li of $('listaFichas').querySelectorAll('li[data-id]')) if (souGM()) { li.draggable = true; li.title = 'Clique para abrir · arraste para o mapa para criar um token ligado'; }
   listar($('listaDocs'), docs, souGM() ? 'Nenhum documento. Crie um ou solte arquivos (PDF, imagem, texto) aqui.' : 'O mestre ainda não mostrou nenhum documento.',
     o => souGM() ? `${tipoDoc(o)} · ${quemVe(o)}` : tipoDoc(o));
-  listar($('listaModelos'), modelos, 'Nenhum modelo. “+ Modelo” ou solte PNGs transparentes aqui.', o => [`${o.n || 1}×${o.n || 1}`, objs[o.ficha] && objs[o.ficha].name].filter(Boolean).join(' · '));
-  for (const li of $('listaModelos').querySelectorAll('li[data-id]')) {
-    li.draggable = true; li.title = 'Clique para editar · arraste para o mapa para colocar um token';
-    li.prepend(Object.assign(el('img'), { src:objs[li.dataset.id].img || '', alt:'', draggable:false }));
+  renderModelos(modelos);
+}
+// modelos agrupados por pasta (o campo "pasta" do modelo); sem nenhuma pasta, a lista fica simples
+const pastasFechadas = new Set(JSON.parse(localStorage.getItem('nothic-pastas-fechadas') || '[]'));
+const pastasDe = () => [...new Set(doTipo('modelo').map(([, o]) => (o.pasta || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+function renderModelos(modelos) {
+  const ul = $('listaModelos'); ul.innerHTML = '';
+  if (!modelos.length) { ul.appendChild(el('li', 'vazio', 'Nenhum modelo. “+ Modelo” ou solte PNGs transparentes aqui.')); return; }
+  const item = ([id, o]) => {
+    const li = el('li', '', o.name || 'Sem nome'); li.dataset.id = id; li.draggable = true;
+    li.title = 'Clique para editar · arraste para o mapa (token) ou para uma pasta';
+    li.prepend(Object.assign(el('img'), { src:o.img || '', alt:'', draggable:false }));
+    li.appendChild(el('small', '', [TAGS[o.kind], `${o.n || 1}×${o.n || 1}`, objs[o.ficha] && objs[o.ficha].name].filter(Boolean).join(' · ')));
+    return li;
+  };
+  const pastas = pastasDe();
+  if (!pastas.length) { for (const m of modelos) ul.appendChild(item(m)); return; }
+  for (const p of [...pastas, '']) {
+    const itens = modelos.filter(([, o]) => (o.pasta || '').trim() === p);
+    const g = el('li', 'grupo'), d = el('details'), sum = el('summary');
+    d.open = !pastasFechadas.has(p); d.dataset.pasta = p;
+    sum.append(el('b', '', p || 'Sem pasta'), el('small', '', String(itens.length)));
+    if (p) { const r = el('button', '', '✎'); r.type = 'button'; r.dataset.renPasta = p; r.title = 'Renomear a pasta'; r.setAttribute('aria-label', 'Renomear a pasta ' + p); sum.appendChild(r); }
+    const sub = el('ul'); for (const m of itens) sub.appendChild(item(m));
+    d.append(sum, sub); g.appendChild(d); ul.appendChild(g);
   }
+}
+$('listaModelos').addEventListener('toggle', e => {      // lembra quais pastas ficaram fechadas
+  const p = e.target.dataset && e.target.dataset.pasta; if (p === undefined) return;
+  e.target.open ? pastasFechadas.delete(p) : pastasFechadas.add(p);
+  localStorage.setItem('nothic-pastas-fechadas', JSON.stringify([...pastasFechadas]));
+}, true);
+// arrastar um modelo para o título de uma pasta muda a pasta dele
+$('listaModelos').addEventListener('dragover', e => { const s = e.target.closest('summary'); if (s && e.dataTransfer.types.includes('text/plain')) { e.preventDefault(); s.classList.add('alvo'); } });
+$('listaModelos').addEventListener('dragleave', e => { const s = e.target.closest('summary'); if (s) s.classList.remove('alvo'); });
+$('listaModelos').addEventListener('drop', e => {
+  const s = e.target.closest('summary'); if (!s) return;
+  s.classList.remove('alvo');
+  const [tipo, id] = e.dataTransfer.getData('text/plain').split(':'); if (tipo !== 'modelo' || !objs[id]) return;
+  e.preventDefault(); e.stopPropagation();
+  const p = s.parentElement.dataset.pasta; if ((objs[id].pasta || '') !== p) enviar({ op:'change', id, props:{ pasta:p || null } });
+});
+async function renomearPasta(velha) {
+  const nova = ((await perguntar('Novo nome da pasta (vazio tira os modelos dela):', velha)) ?? velha).trim().slice(0, 40);
+  if (nova === velha) return;
+  for (const [id, o] of doTipo('modelo')) if ((o.pasta || '').trim() === velha) enviar({ op:'change', id, props:{ pasta:nova || null } });
 }
 for (const ul of [$('listaFichas'), $('listaDocs')]) ul.onclick = e => { const li = e.target.closest('li[data-id]'); if (li) abrir(li.dataset.id); };
 $('listaFichas').ondragstart = e => e.dataTransfer.setData('text/plain', 'ficha:' + e.target.dataset.id);
@@ -1591,10 +2283,11 @@ board.addEventListener('drop', e => {                // ficha vira um token liga
   if (!['ficha', 'modelo'].includes(tipo) || !o || !pg.id) return;
   e.preventDefault();
   const fid = tipo === 'ficha' ? oid : objs[o.ficha] ? o.ficha : null;   // modelo pode já vir ligado a uma ficha
-  const p = quadrado(e), n = tipo === 'modelo' ? o.n || 1 : 1, donos = fid ? objs[fid].owner || [] : [];
+  const sb = fid && (ehStatblock(objs[fid]) || ehAliado(objs[fid])) ? objs[fid].attrs : null;
+  const p = quadrado(e), n = tipo === 'modelo' ? o.n || 1 : sb ? TAMANHO_N[sb.tamanho] || 1 : 1, donos = fid ? objs[fid].owner || [] : [];
   enviar({ op:'add', type:'token', id:'t-' + crypto.randomUUID().slice(0, 12), props:{ page:pg.id, n, r:.42, name:o.name || '?',
     x:Math.max(0, Math.min(pg.w - n, Math.floor(p.x - (n - 1) / 2))), y:Math.max(0, Math.min(pg.h - n, Math.floor(p.y - (n - 1) / 2))),
-    kind:donos.length ? 'hero' : 'foe', owner:donos, color:donos.length ? corDe(donos[0]) : '#8e44ad',
+    kind:(tipo === 'modelo' && TAGS[o.kind]) ? o.kind : sb && TAGS[sb.tag] ? sb.tag : donos.length ? 'hero' : 'foe', owner:donos, color:donos.length && donos[0] !== '*' ? corDe(donos[0]) : donos.length ? '#5fa8e0' : '#8e44ad',
     ...(fid ? { ficha:fid } : {}), ...(tipo === 'modelo' ? { img:o.img, modelo:oid } : {}) } });
 });
 
@@ -1621,7 +2314,8 @@ abaTok.addEventListener('drop', e => {
   e.preventDefault(); trocandoImg = null; novosModelos([...e.dataTransfer.files]);
 });
 $('listaModelos').ondragstart = e => e.dataTransfer.setData('text/plain', 'modelo:' + e.target.dataset.id);
-$('listaModelos').onclick = e => {                   // editar: nome, tamanho, imagem, apagar
+$('listaModelos').onclick = e => {                   // editar: nome, tamanho, pasta, imagem, apagar
+  const rb = e.target.closest('[data-ren-pasta]'); if (rb) { e.preventDefault(); return renomearPasta(rb.dataset.renPasta); }
   const li = e.target.closest('li[data-id]'); if (!li) return;
   const id = li.dataset.id, m = objs[id];
   menu.innerHTML = '';
@@ -1631,15 +2325,23 @@ $('listaModelos').onclick = e => {                   // editar: nome, tamanho, i
   tl.appendChild(opcoes(el('select'), [['1', 'Médio (1×1)'], ['2', 'Grande (2×2)'], ['3', 'Enorme (3×3)'], ['4', 'Imenso (4×4)']], String(m.n || 1))).dataset.campo = 'n';
   const fl = el('label', '', 'Ficha ');
   fl.appendChild(opcoes(el('select'), [['', 'sem ficha'], ...doTipo('character').map(([cid, c]) => [cid, c.name || 'Sem nome'])], m.ficha || '')).dataset.campo = 'ficha';
+  const gl = el('label', '', 'Tag ');
+  gl.appendChild(opcoes(el('select'), Object.entries(TAGS), m.kind || '')).dataset.campo = 'kind';
+  if (!m.kind) gl.querySelector('select').prepend(Object.assign(el('option', '', 'automática'), { value:'', selected:true }));
+  const pl = el('label', '', 'Pasta '), pi = Object.assign(el('input'), { value:m.pasta || '', maxLength:40, placeholder:'sem pasta' });
+  pi.dataset.campo = 'pasta'; pi.setAttribute('list', 'pastasModelos'); pl.appendChild(pi);
+  const dl = el('datalist'); dl.id = 'pastasModelos'; for (const p of pastasDe()) dl.appendChild(Object.assign(el('option'), { value:p }));
   const ti = el('button', '', 'Trocar imagem…'); ti.dataset.a = 'img';
   const del = el('button', '', 'Apagar modelo'); del.dataset.a = 'del';
-  menu.append(nl, tl, fl, ti, del, el('small', '', 'Tokens já no mapa não mudam.'));
+  menu.append(nl, tl, gl, fl, pl, dl, ti, del, el('small', '', 'Tokens já no mapa não mudam.'));
   abrirMenu(e);
   menu.onchange = ev => {
     const c = ev.target.dataset.campo;
     if (c === 'name' && ev.target.value.trim()) enviar({ op:'change', id, props:{ name:ev.target.value.trim() } });
     if (c === 'n') enviar({ op:'change', id, props:{ n:+ev.target.value } });
     if (c === 'ficha') enviar({ op:'change', id, props:{ ficha:ev.target.value || null } });
+    if (c === 'kind') enviar({ op:'change', id, props:{ kind:ev.target.value || null } });
+    if (c === 'pasta') enviar({ op:'change', id, props:{ pasta:ev.target.value.trim().slice(0, 40) || null } });
   };
   menu.onclick = async ev => {
     const a = ev.target.dataset.a; if (!a) return;
@@ -1658,6 +2360,18 @@ $('novaFicha').onclick = async () => {
   const nome = await perguntar('Nome do personagem:'); if (!nome) return;
   novoObjeto('character', { name:nome, owner:souGM() ? [] : [eu.nome], ver:[],
     attrs:{ for:10, des:10, con:10, int:10, sab:10, car:10, nivel:1, ca:10, pv:10, pvmax:10, desloc:30 } });
+};
+$('novoStatblock').onclick = async () => {
+  const nome = await perguntar('Nome do NPC ou inimigo:'); if (!nome) return;
+  novoObjeto('character', { name:nome, owner:[], ver:[], attrs:{ ficha:'statblock', tag:'foe', tamanho:'Médio', tipo:'humanoide', tendencia:'neutro',
+    ca:12, dados_vida:'2d8', pv:9, pvmax:9, desloc:30, for:10, des:10, con:10, int:10, sab:10, car:10, nd:'1/4', prof:2, lendarias_n:3 } });
+  fichaAba = 'sb-editar';
+};
+$('novoAliado').onclick = async () => {
+  const nome = await perguntar('Nome do aliado:'); if (!nome) return;
+  novoObjeto('character', { name:nome, owner:['*'], ver:[], attrs:{ ficha:'aliado', tag:'ally', tamanho:'Médio', tipo:'humanoide', tendencia:'neutro',
+    ca:10, pv:10, pvmax:10, desloc_m:9, desloc:30, for:10, des:10, con:10, int:10, sab:10, car:10, nivel:1, coracoes:0, acertos:0, mundo_usados:0, pericias_usadas:[] } });
+  fichaAba = 'sb-editar';
 };
 $('novoDoc').onclick = async () => { const nome = await perguntar('Título do documento:'); if (nome) novoObjeto('handout', { name:nome, text:'', ver:[] }); };
 
@@ -1678,12 +2392,22 @@ function abrir(id) {
       ? `<h4>Texto (os jogadores leem)</h4><textarea data-k="text"></textarea>
          <h4>Notas do mestre (só você vê)</h4><textarea data-k="gmnota"></textarea>`
       : `<p class="texto" data-texto></p>`);
+  } else if (ehAliado(o)) {
+    j.classList.add('sb');
+    if (!fichaAba.startsWith('sb-') || !pode) fichaAba = 'sb-ver';
+    j.innerHTML = topo + htmlAliado(pode);
+  } else if (ehStatblock(o)) {
+    j.classList.add('sb');
+    if (!fichaAba.startsWith('sb-') || !pode) fichaAba = 'sb-ver';
+    j.innerHTML = topo + htmlStatblock(pode);
   } else {
+    if (fichaAba.startsWith('sb-')) fichaAba = 'combate';
     j.innerHTML = topo + htmlFicha(pode);
   }
   if (pode) {   // quem vê: todos, ou (mestre) por jogador; numa ficha o mestre escolhe os donos
     const d = el('div', 'linha'), caixa = (k, t) => { const l = el('label'), c = el('input'); c.type = 'checkbox'; c.dataset.k = k; l.append(c, ' ' + t); d.appendChild(l); };
     caixa('ver*', 'Todos veem');
+    if (souGM() && o.type !== 'handout') caixa('owner:*', 'Dono: Todos');        // todos os jogadores usam (aliado do grupo)
     if (souGM()) for (const [, p] of doTipo('player')) if (!p.gm) caixa((o.type === 'handout' ? 'ver:' : 'owner:') + p.name, (o.type === 'handout' ? '' : 'Dono: ') + p.name);
     j.append(el('h4', '', 'Compartilhar'), d);
   }
@@ -1740,6 +2464,285 @@ const hitMagia = (a, m) => m.hit === 'atq' ? fmt(profDe(a) + modDe(a[conjDe(a)])
 const dadoVida = a => a.dado_vida || ((/d\d+/i.exec(a.dv_total || '') || [''])[0]).toLowerCase();
 // listas da ficha: em qual campo cada uma separa as seções, e o valor de quem não tem o campo (fichas antigas)
 const FILTRO = { magias:['nv', '0'], talentos:['cat', 'outro'], acoes:['cat', 'acao'], notas_l:['cat', 'org'] };
+
+
+/* ---- statblock de NPC e inimigo: o mesmo modelo para os dois (a tag só muda a cor do token) ----
+   Campos de attrs: ficha:'statblock', tag, tamanho, tipo, tendencia, apelido ([MON]), ca, ca_tipo, dados_vida, pv, pvmax,
+   desloc (andar, em ft, usado pela régua), escalada, escavacao, natacao, voo, pairar, for..car, res_* e per_* (iguais aos da
+   ficha de jogador), vulnerabilidades, resistencias, imunidades, imun_condicoes, sentidos, idiomas, nd, prof (vem do ND),
+   e as listas tracos, sb_acoes, bonus, reacoes, lendarias (+ lendarias_n). Nos textos, macros como as do Tetra-cube:
+   [FOR ATQ] → +5 · [FOR 1D6] → 5 (1d6 + 2) · [SAB CD] → CD 13 · [2D6] → 7 (2d6) · [MON] → o nome curto */
+const ehStatblock = o => !!o && o.type === 'character' && (o.attrs || {}).ficha === 'statblock';
+const TAMANHOS = [['Miúdo', 1], ['Pequeno', 1], ['Médio', 1], ['Grande', 2], ['Enorme', 3], ['Imenso', 4]];
+const TAMANHO_N = Object.fromEntries(TAMANHOS);
+const TIPOS_CRIATURA = ['aberração', 'besta', 'celestial', 'constructo', 'corruptor', 'dragão', 'elemental', 'fada', 'gigante', 'humanoide', 'limo', 'monstruosidade', 'morto-vivo', 'planta'];
+const TENDENCIAS = ['leal e bom', 'neutro e bom', 'caótico e bom', 'leal e neutro', 'neutro', 'caótico e neutro', 'leal e mau', 'neutro e mau', 'caótico e mau', 'sem tendência', 'qualquer tendência'];
+const XP_ND = { '0':10, '1/8':25, '1/4':50, '1/2':100, 1:200, 2:450, 3:700, 4:1100, 5:1800, 6:2300, 7:2900, 8:3900, 9:5000, 10:5900, 11:7200, 12:8400, 13:10000, 14:11500,
+  15:13000, 16:15000, 17:18000, 18:20000, 19:22000, 20:25000, 21:33000, 22:41000, 23:50000, 24:62000, 25:75000, 26:90000, 27:105000, 28:120000, 29:135000, 30:155000 };
+const ndNum = nd => /^1\/(\d)$/.test(nd) ? 1 / +String(nd).slice(2) : +nd || 0;   // "1/4" → 0,25
+const NDS = Object.keys(XP_ND).sort((a, b) => ndNum(a) - ndNum(b));
+const profND = nd => 2 + Math.floor((Math.max(1, Math.ceil(ndNum(nd))) - 1) / 4);   // ND 1–4: +2, 5–8: +3 … 29–30: +9
+const ATR_MACRO = { FOR:'for', STR:'for', DES:'des', DEX:'des', CON:'con', INT:'int', SAB:'sab', WIS:'sab', CAR:'car', CHA:'car' };
+const LISTAS_SB = [['tracos', 'Traços', ''], ['sb_acoes', 'Ações', 'Ações'], ['bonus', 'Ações bônus', 'Ações Bônus'], ['reacoes', 'Reações', 'Reações'], ['lendarias', 'Ações lendárias', 'Ações Lendárias']];
+const escH = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
+const nomeCurto = (o, a) => (a.apelido || '').trim() || ('o ' + (o.name || 'criatura').toLowerCase());
+const mediaPV = a => {                                    // "8d10" + CON → média, como no Tetra-cube: 8 × 5,5 + 8 × CON
+  const m = /^(\d+)\s*d\s*(\d+)/i.exec(a.dados_vida || ''); if (!m) return null;
+  return Math.max(1, Math.floor(+m[1] * (+m[2] + 1) / 2) + +m[1] * modDe(a.con));
+};
+const textoPV = a => { const m = /^(\d+)\s*d\s*(\d+)/i.exec(a.dados_vida || ''), b = m ? +m[1] * modDe(a.con) : 0;
+  return m ? `${m[1]}d${m[2]}${b ? (b > 0 ? ' + ' : ' − ') + Math.abs(b) : ''}` : ''; };
+
+// uma macro → [texto que aparece, rolagem para o chat ou null]
+function macro(a, dentro, o) {
+  const t = dentro.trim().toUpperCase().replace(/\s+/g, ' ');
+  if (t === 'MON' || t === 'MONS') return [nomeCurto(o, a), null];
+  let m = /^([A-Z]{3}) (?:ATQ|ATK)(?: ?([+-]) ?(\d+))?$/.exec(t);
+  if (m && ATR_MACRO[m[1]]) { const k = ATR_MACRO[m[1]], ex = m[2] ? (m[2] === '-' ? -m[3] : +m[3]) : 0;
+    return [fmt(modDe(a[k]) + profDe(a) + ex), { atq:`@{${k}_mod}+@{prof}${ex ? fmt(ex) : ''}` }]; }
+  m = /^([A-Z]{3}) (?:CD|DC|SAVE)(?: ?([+-]) ?(\d+))?$/.exec(t);
+  if (m && ATR_MACRO[m[1]]) { const ex = m[2] ? (m[2] === '-' ? -m[3] : +m[3]) : 0; return ['CD ' + (8 + profDe(a) + modDe(a[ATR_MACRO[m[1]]]) + ex), null]; }
+  m = /^(?:([A-Z]{3}) )?(\d*)D(\d+)(?: ?([+-]) ?(\d+))?$/.exec(t);
+  if (m && (!m[1] || ATR_MACRO[m[1]])) {
+    const k = m[1] && ATR_MACRO[m[1]], n = +m[2] || 1, d = +m[3], ex = m[4] ? (m[4] === '-' ? -m[5] : +m[5]) : 0, b = (k ? modDe(a[k]) : 0) + ex;
+    return [`${Math.max(1, Math.floor(n * (d + 1) / 2) + b)} (${n}d${d}${b ? (b > 0 ? ' + ' : ' − ') + Math.abs(b) : ''})`,
+      { dano:`${n}d${d}${k ? `+@{${k}_mod}` : ''}${ex ? fmt(ex) : ''}` }];
+  }
+  if (ATR_MACRO[t]) return [fmt(modDe(a[ATR_MACRO[t]])), null];
+  return ['[' + dentro + ']', null];
+}
+// texto do statblock em HTML: macros, **negrito** e _itálico_
+function textoSB(a, txt, o) {
+  return escH(txt).replace(/\[([^\]\n]{1,30})\]/g, (_, d, i, tudo) => {   // [MON] no começo da frase sai com maiúscula
+    const v = escH(macro(a, d, o)[0]);
+    return /(^|[.!?:]\s+)$/.test(tudo.slice(0, i)) ? v.charAt(0).toUpperCase() + v.slice(1) : v;
+  })
+    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|\W)_(.+?)_(?=\W|$)/g, '$1<i>$2</i>').replace(/\n/g, '<br>');
+}
+// o que um clique numa ação rola: o primeiro [X ATQ] e cada dado ([X 1D6], [2D6])
+function rolagensSB(a, txt, o) {
+  const out = { atq:null, danos:[] };
+  for (const [, d] of String(txt || '').matchAll(/\[([^\]\n]{1,30})\]/g)) {
+    const r = macro(a, d, o)[1]; if (!r) continue;
+    if (r.atq && !out.atq) out.atq = r.atq; if (r.dano) out.danos.push(r.dano);
+  }
+  return out;
+}
+
+function htmlStatblock(pode) {
+  const k = (c, ph = '', tipo = 'text', extra = '') => `<input type="${tipo}" data-k="a.${c}" placeholder="${ph}" ${extra}>`;
+  const lab = (t, campo) => `<label class="c">${t}${campo}</label>`;
+  const sel = (c, pares) => `<select data-k="a.${c}">${pares.map(([v, t]) => `<option value="${escH(v)}">${escH(t)}</option>`).join('')}</select>`;
+  const dl = (id, l) => `<datalist id="${id}">${l.map(v => `<option value="${escH(v)}">`).join('')}</datalist>`;
+  const lista = nome => `<div data-l="${nome}" data-vazio="Nada ainda. O + adiciona."></div>`;
+  return `
+  <div class="barra-rol">
+    ${pode ? '<div class="seg"><button data-fab="sb-ver">Statblock</button><button data-fab="sb-editar">Editar</button></div>' : ''}
+    <div class="seg"><button data-pub="">Público</button><button data-pub="1" title="As rolagens deste statblock só aparecem para você e o mestre">Sussurrado</button></div>
+    <div class="seg"><button data-modo="">Normal</button><button data-modo="vant">Vantagem</button><button data-modo="desv">Desvantagem</button></div>
+  </div>
+  <section data-fsec="sb-ver"><div class="sb-bloco" data-sbview></div></section>
+  ${pode ? `<section data-fsec="sb-editar">
+    <div class="caixa"><div class="ctit">Identidade</div><div class="sb-form">
+      ${lab('Tag', sel('tag', [['foe', 'Inimigo'], ['npc', 'NPC']]))}${lab('Tamanho', sel('tamanho', TAMANHOS.map(([t]) => [t, t])))}
+      ${lab('Tipo', k('tipo', 'humanoide (goblinoide)', 'text', 'list="sbTipos"'))}${lab('Tendência', k('tendencia', 'neutro e mau', 'text', 'list="sbTend"'))}
+      ${lab('Nome curto, para [MON]', k('apelido', 'o goblin'))}${dl('sbTipos', TIPOS_CRIATURA)}${dl('sbTend', TENDENCIAS)}
+    </div></div>
+    <div class="caixa"><div class="ctit">Defesa e movimento</div><div class="sb-form">
+      ${lab('Classe de armadura', k('ca', '12', 'number'))}${lab('Armadura', k('ca_tipo', 'armadura natural'))}
+      ${lab('Dados de vida', k('dados_vida', '2d8'))}${lab('PV máximo', k('pvmax', '9', 'number'))}
+      ${lab('PV agora', k('pv', '9', 'number'))}<label class="c">&nbsp;<button data-acao="pvmedia" title="PV máximo = média dos dados de vida + Constituição">Usar a média <span data-calc="sbmedia"></span></button></label>
+      ${lab('Andar (ft)', k('desloc', '30', 'number'))}${lab('Escalada (ft)', k('escalada', '', 'number'))}${lab('Escavação (ft)', k('escavacao', '', 'number'))}
+      ${lab('Natação (ft)', k('natacao', '', 'number'))}${lab('Voo (ft)', k('voo', '', 'number'))}<label class="c">Pairar<input type="checkbox" data-k="a.pairar"></label>
+    </div></div>
+    <div class="caixa"><div class="ctit">Atributos e salvaguardas</div><div class="sb-atrs">
+      ${ATR.map(([c]) => `<div><label class="c">${ABREV[c]} <span data-calc="mod:${c}"></span>${k(c, '10', 'number')}</label>
+        <div class="res"><button class="ponto" data-acao="profres" data-c="${c}" title="Proficiente na salvaguarda"></button>salvaguarda</div></div>`).join('')}
+    </div></div>
+    <div class="caixa"><div class="ctit">Perícias <small style="text-transform:none; letter-spacing:0; color:var(--dim)">(clique no ponto: proficiente, especialista, nada)</small></div><div class="sb-pers">
+      ${Object.entries(PERICIAS).map(([c, [t, at]]) => `<div><button class="ponto" data-ciclo="per_${c}"></button><span>${t} <em>${ABREV[at]}</em></span><b data-calc="per:${c}"></b></div>`).join('')}
+    </div></div>
+    <div class="caixa"><div class="ctit">Defesas, sentidos e desafio</div><div class="sb-form">
+      ${lab('Vulnerabilidades', k('vulnerabilidades', 'fogo'))}${lab('Resistências', k('resistencias', 'frio; contundente de ataques não mágicos'))}
+      ${lab('Imunidades a dano', k('imunidades', 'veneno'))}${lab('Imunidades a condição', k('imun_condicoes', 'envenenado'))}
+      ${lab('Sentidos', k('sentidos', 'visão no escuro 60 ft'))}${lab('Idiomas', k('idiomas', 'Comum, Goblin'))}
+      ${lab('Nível de desafio', sel('nd', NDS.map(n => [n, `${n} (${XP_ND[n].toLocaleString('pt-BR')} XP)`])))}<label class="c">Bônus de proficiência<b data-calc="prof"></b></label>
+    </div></div>
+    ${LISTAS_SB.map(([nome, t]) => `<div class="caixa"><div class="ctit">${t}<span style="margin-left:auto"></span>
+      ${nome === 'lendarias' ? `<label style="text-transform:none; letter-spacing:0; font-weight:400">por rodada ${k('lendarias_n', '3', 'number', 'style="width:48px"')}</label>` : ''}
+      <button data-acao="+l" data-lista="${nome}" title="Adicionar">+</button></div>${lista(nome)}</div>`).join('')}
+    <p class="sb-ajuda">Nos textos, como no Tetra-cube: <code>[FOR ATQ]</code> vira o bônus de acerto (+5), <code>[FOR 1D6]</code> vira o dano com a Força (5 (1d6 + 2)),
+      <code>[2D6]</code> só o dado, <code>[SAB CD]</code> a CD (CD 13) e <code>[MON]</code> o nome curto. Também vale STR, DEX, WIS, CHA, ATK, DC e um ajuste: <code>[DES ATQ + 1]</code>.
+      <code>**negrito**</code> e <code>_itálico_</code>. No statblock, clicar no nome de uma ação rola o acerto e o dano dela.</p>
+  </section>` : ''}`;
+}
+// o bloco pronto, como no livro: clicar em atributo, salvaguarda, perícia ou ação rola no chat
+function renderStatblock(o) {
+  const a = o.attrs || {}, prof = profDe(a), pode = meu(o);
+  const r = (rola, txt, cls = '') => `<button class="sb-r ${cls}" data-rola="${rola}" title="Rolar">${txt}</button>`;
+  const prop = (t, v) => v ? `<p><b>${t}</b> ${v}</p>` : '';
+  const sub = [a.tamanho || 'Médio', a.tipo || 'humanoide'].join(' ') + (a.tendencia ? ', ' + a.tendencia : '');
+  const vel = [a.desloc !== undefined && a.desloc !== '' ? `${+a.desloc || 0} ft` : '', +a.escalada && `escalada ${a.escalada} ft`, +a.escavacao && `escavação ${a.escavacao} ft`,
+    +a.natacao && `natação ${a.natacao} ft`, +a.voo && `voo ${a.voo} ft${a.pairar ? ' (pairar)' : ''}`].filter(Boolean).join(', ');
+  const res = ATR.filter(([c]) => a['res_' + c]).map(([c]) => r('res:' + c, `${ABREV[c][0] + ABREV[c].slice(1).toLowerCase()} ${fmt(modDe(a[c]) + prof)}`)).join(', ');
+  const pers = Object.entries(PERICIAS).filter(([c]) => nivelPer(a['per_' + c])).map(([c, [t]]) => r('per:' + c, `${t} ${fmt(bonusPer(a, c))}`)).join(', ');
+  const pas = 10 + bonusPer(a, 'percepcao'), nd = a.nd ?? '0';
+  const pv = pode ? `<span class="sb-pv"><input type="number" data-k="a.pv" aria-label="PV agora"> / ${+a.pvmax || 0}</span>` : `${+a.pvmax || 0}`;
+  const ent = (nome, it, i) => `<div class="sb-ent">${nome === 'tracos' ? `<span class="sb-t">${escH(it.n || 'Traço')}.</span>` : r(`sb:${nome}:${i}`, escH(it.n || 'Ação') + '.', 'sb-nome')} ${textoSB(a, it.desc || '', o)}${usosTxt(limDe(it), it.usados, it.rec)}</div>`;
+  const secao = ([nome, , titulo]) => {
+    const itens = a[nome] || []; if (!itens.length) return '';
+    const intro = nome === 'lendarias' ? `<p>${escH(nomeCurto(o, a)).replace(/^./, c => c.toUpperCase())} pode realizar ${+a.lendarias_n || 3} ações lendárias, escolhendo entre as opções abaixo. Só uma por vez, sempre no fim do turno de outra criatura; as gastas voltam no início do turno dele.</p>` : '';
+    return (titulo ? `<h3>${titulo}</h3>` : '') + intro + itens.map((it, i) => ent(nome, it, i)).join('');
+  };
+  return `<div class="sb-topo-ln"><h2>${escH(o.name || 'Criatura')}</h2>${r('ini', 'Iniciativa ' + fmt(modDe(a.des)), 'sb-ini')}</div>
+    <p class="sb-sub">${escH(sub)}</p><hr class="sb-regua">
+    <p><b>Classe de Armadura</b> ${+a.ca || 10}${a.ca_tipo ? ` (${escH(a.ca_tipo)})` : ''}</p>
+    <p><b>Pontos de Vida</b> ${pv}${textoPV(a) ? ` (${textoPV(a)})` : ''}</p>
+    ${prop('Deslocamento', escH(vel || '0 ft'))}<hr class="sb-regua">
+    <div class="sb-atr">${ATR.map(([c]) => `<div><b>${ABREV[c]}</b>${r('atr:' + c, `${+a[c] || 10} (${fmt(modDe(a[c]))})`)}</div>`).join('')}</div><hr class="sb-regua">
+    ${prop('Salvaguardas', res)}${prop('Perícias', pers)}
+    ${prop('Vulnerabilidades a dano', escH(a.vulnerabilidades))}${prop('Resistências a dano', escH(a.resistencias))}
+    ${prop('Imunidades a dano', escH(a.imunidades))}${prop('Imunidades a condição', escH(a.imun_condicoes))}
+    <p><b>Sentidos</b> ${a.sentidos ? escH(a.sentidos) + ', ' : ''}Percepção passiva ${pas}</p>
+    <p><b>Idiomas</b> ${escH(a.idiomas) || '—'}</p>
+    <p class="sb-topo-ln"><span><b class="sb-lab">Nível de Desafio</b> ${escH(nd)} (${(XP_ND[nd] ?? 0).toLocaleString('pt-BR')} XP)</span><span><b class="sb-lab">Bônus de Proficiência</b> ${fmt(prof)}</span></p>
+    <hr class="sb-regua">${LISTAS_SB.map(secao).join('')}
+    ${pode && LISTAS_SB.some(([n]) => (a[n] || []).some(it => limDe(it))) ? `<div class="al-desc"><button class="sb-mini" data-acao="sb-curto" title="Devolve os usos das habilidades que voltam no descanso curto">Descanso curto</button>
+      <button class="sb-mini" data-acao="sb-longo" title="Devolve todos os usos">Descanso longo</button></div>` : ''}`;
+}
+/* limite de uso de uma habilidade: vazio = ilimitado (padrão). rec: '' (descanso longo) ou 'curto'. */
+const limDe = it => +it.lim > 0 ? Math.floor(+it.lim) : 0;
+const recNome = rec => rec === 'curto' ? 'curto' : 'longo';
+const usosTxt = (lim, usados, rec) => lim ? ` <span class="al-st" title="Usos que sobram (volta no descanso ${recNome(rec)})">(${Math.max(0, lim - (+usados || 0))}/${lim})</span>` : '';
+const camposLimite = (lim, rec) => !souGM() ? '' : `<div class="lim-lin"><label>Limite de usos ${lim}</label><label>volta no descanso <select data-k="${rec}"><option value="">longo</option><option value="curto">curto</option></select></label>
+  <small>vazio = ilimitado</small></div>`;
+// zera os usos de tudo que volta neste descanso (longo volta tudo; curto só o que é "curto")
+function resetUsos(a, tipo) {
+  const volta = rec => tipo === 'longo' || rec === 'curto', out = {};
+  for (const l of ['tracos', 'sb_acoes', 'bonus', 'reacoes', 'lendarias', 'interludio'])
+    if ((a[l] || []).some(it => it.usados)) out[l] = a[l].map(it => volta(it.rec) ? { ...it, usados:0 } : it);
+  for (const [h] of HABS) { const key = h === 'mundo' ? 'mundo_usados' : h + '_usos'; if (a[key] && volta(a[h + '_rec'])) out[key] = 0; }
+  return out;
+}
+const linhaSB = (nome, ph) => (i, pode) => `<div class="lin l-sb">${kl(nome, i, 'n', 'Nome', 'text', 'class="nome"')}${tira(nome, i, pode)}</div>
+  ${camposLimite(kl(nome, i, 'lim', '∞', 'number', 'min="1" style="width:56px"'), `l.${nome}.${i}.rec`)}
+  <textarea class="sb-desc" data-k="l.${nome}.${i}.desc" placeholder="${escH(ph)}"></textarea>`;
+
+
+/* ---- aliado: ficha própria, no visual do statblock. Regras do rascunho:
+   Ataque Padrão e Habilidade Especial dão 1 acerto se acertarem; a Especial espera um turno sem uso (contado pelas rodadas
+   da iniciativa); a Suprema só com 3 acertos (e gasta os 3); a de Mundo é desbloqueável, 2x por dia e só fora de combate.
+   Perícias: 1 uso cada por descanso curto (o mestre pode forçar); aprende no máximo o modificador de INT (mínimo 1).
+   Habilidades de interlúdio: uma lista (attrs.interludio), quantas quiser. Toda habilidade (e ação de statblock) pode ter
+   limite de usos (lim, vazio = ilimitado) que volta no descanso curto ou longo (rec); usados guarda os gastos.
+   Relacionamento: 0 a 5 corações (o mestre define). Deslocamento em metros (desloc em ft continua para a régua). */
+const ehAliado = o => !!o && o.type === 'character' && (o.attrs || {}).ficha === 'aliado';
+const HABS = [['padrao', 'Ataque Padrão', 'Um ataque comum. Se acertar, ganha 1 acerto.'],
+  ['especial', 'Habilidade Especial', 'Depois de usada, espera um turno sem usar. Se acertar, ganha 1 acerto.'],
+  ['suprema', 'Habilidade Suprema', 'Só depois de 3 acertos (gasta os 3).'],
+  ['mundo', 'Habilidade de Mundo', '2 vezes por dia, só fora de combate. Precisa ser desbloqueada.']];
+const emCombate = () => (mesa().turnorder || []).length > 0;
+const rodadaAgora = () => mesa().round || 1;
+const maxPerAl = a => Math.max(1, modDe(a.int));
+const persAl = a => Object.keys(PERICIAS).filter(c => nivelPer(a['per_' + c]));
+const deslocM = a => a.desloc_m !== undefined && a.desloc_m !== '' ? +a.desloc_m : Math.round((+a.desloc || 0) * .3 * 10) / 10;
+const limHab = (a, h) => limDe({ lim:a[h + '_lim'] }) || (h === 'mundo' ? 2 : 0);   // padrão: ilimitado; a de Mundo tem 2
+const usosKey = h => h === 'mundo' ? 'mundo_usados' : h + '_usos';
+function estadoHab(a, h) {                                // [pode usar?, por que não]
+  if (h === 'especial' && emCombate() && a.especial_rodada && a.especial_rodada <= rodadaAgora() && rodadaAgora() < a.especial_rodada + 2)
+    return [false, `em recarga: volta na rodada ${a.especial_rodada + 2}`];
+  if (h === 'suprema' && (+a.acertos || 0) < 3) return [false, `faltam ${3 - (+a.acertos || 0)} acerto(s)`];
+  if (h === 'mundo') {
+    if (!a.mundo_liberada) return [false, 'ainda não desbloqueada'];
+    if (emCombate()) return [false, 'só fora de combate'];
+  }
+  const lim = limHab(a, h), usos = +a[usosKey(h)] || 0;   // mundo: 2 por dia, a menos que o mestre mude
+  if (lim && usos >= lim) return [false, `sem usos (${lim}/${lim}); volta no descanso ${recNome(a[h + '_rec'])}`];
+  return [true, ''];
+}
+function htmlAliado(pode) {
+  const k = (c, ph = '', tipo = 'text', extra = '') => `<input type="${tipo}" data-k="a.${c}" placeholder="${ph}" ${extra}>`;
+  const lab = (t, campo) => `<label class="c">${t}${campo}</label>`;
+  const sel = (c, pares) => `<select data-k="a.${c}">${pares.map(([v, t]) => `<option value="${escH(v)}">${escH(t)}</option>`).join('')}</select>`;
+  const dl = (id, l) => `<datalist id="${id}">${l.map(v => `<option value="${escH(v)}">`).join('')}</datalist>`;
+  return `
+  <div class="barra-rol">
+    ${pode ? '<div class="seg"><button data-fab="sb-ver">Ficha</button><button data-fab="sb-editar">Editar</button></div>' : ''}
+    <div class="seg"><button data-pub="">Público</button><button data-pub="1" title="As rolagens deste aliado só aparecem para você e o mestre">Sussurrado</button></div>
+    <div class="seg"><button data-modo="">Normal</button><button data-modo="vant">Vantagem</button><button data-modo="desv">Desvantagem</button></div>
+  </div>
+  <section data-fsec="sb-ver"><div class="sb-bloco" data-sbview></div></section>
+  ${pode ? `<section data-fsec="sb-editar">
+    <div class="caixa"><div class="ctit">Identidade</div><div class="sb-form">
+      ${lab('Tamanho', sel('tamanho', TAMANHOS.map(([t]) => [t, t])))}${lab('Tipo', k('tipo', 'humanoide', 'text', 'list="alTipos"'))}
+      ${lab('Tendência', k('tendencia', 'neutro', 'text', 'list="alTend"'))}${lab('Nome curto, para [MON]', k('apelido', 'o bandido'))}
+      ${lab('Nível', k('nivel', '1', 'number', 'min="1" max="20"'))}${lab('Bônus de proficiência', k('prof', 'automático', 'number', 'min="0" max="9" title="Vazio: sai do nível (+2 do 1º ao 4º, +3 do 5º ao 8º…)"'))}${souGM() ? lab('Relacionamento', sel('coracoes', [0, 1, 2, 3, 4, 5].map(n => [n, n ? '♥'.repeat(n) : 'nenhum']))) : ''}
+      ${dl('alTipos', TIPOS_CRIATURA)}${dl('alTend', TENDENCIAS)}
+    </div></div>
+    <div class="caixa"><div class="ctit">Defesa e movimento</div><div class="sb-form">
+      ${lab('Classe de armadura', k('ca', '15', 'number'))}${lab('PV máximo', k('pvmax', '11', 'number'))}${lab('PV agora', k('pv', '11', 'number'))}
+      ${lab('Deslocamento (m)', k('desloc_m', '9', 'number', 'step="1.5"'))}
+    </div></div>
+    <div class="caixa"><div class="ctit">Atributos</div><div class="sb-atrs">
+      ${ATR.map(([c]) => `<label class="c">${ABREV[c]} <span data-calc="mod:${c}"></span>${k(c, '10', 'number')}</label>`).join('')}
+    </div></div>
+    <div class="caixa"><div class="ctit">Perícias <small style="text-transform:none; letter-spacing:0; color:var(--dim)">aprendidas <span data-calc="alper"></span> (modificador de INT, mínimo 1) · 1 uso cada por descanso curto</small></div><div class="sb-pers">
+      ${Object.entries(PERICIAS).map(([c, [t, at]]) => `<div><button class="ponto" data-ciclo="per_${c}"></button><span>${t} <em>${ABREV[at]}</em></span><b data-calc="per:${c}"></b></div>`).join('')}
+    </div></div>
+    <div class="caixa"><div class="ctit">Sentidos e idiomas</div><div class="sb-form">
+      ${lab('Sentidos', k('sentidos', 'visão no escuro 18 m'))}${lab('Idiomas', k('idiomas', 'Comum'))}
+    </div></div>
+    <div class="caixa al-habs"><div class="ctit">Habilidades</div>
+      ${HABS.map(([h, t, regra]) => `<div class="ctit" style="margin-top:10px">${t} <small>${regra}</small>
+        ${h === 'mundo' ? '<label style="margin-left:auto; text-transform:none; letter-spacing:0; font-weight:400"><input type="checkbox" data-k="a.mundo_liberada"> desbloqueada</label>' : ''}</div>
+        <div class="l-sb">${k(h + '_n', 'Nome', 'text', 'class="nome"')}</div>
+        ${camposLimite(k(h + '_lim', h === 'mundo' ? '2' : '∞', 'number', 'min="1" style="width:56px"'), `a.${h}_rec`)}
+        <textarea class="sb-desc" data-k="a.${h}_desc" placeholder="${escH({ padrao:'+[DES ATQ] para acertar, alcance 1,5 m, 1 alvo. Dano [DES 1D4] cortante.', especial:'[MON] se esconde e recebe vantagem na próxima ação.',
+          suprema:'Um alvo adjacente faz uma salvaguarda de Destreza ([DES CD]); se falhar, perde um item.', mundo:'Fora de combate, [MON] abre qualquer fechadura simples.' }[h])}"></textarea>`).join('')}
+    </div>
+    <div class="caixa al-habs"><div class="ctit">Habilidades de interlúdio <small>quantas quiser</small><span style="margin-left:auto"></span>
+      <button data-acao="+l" data-lista="interludio" title="Adicionar habilidade de interlúdio">+</button></div>
+      <div data-l="interludio" data-vazio="Nenhuma ainda. O + adiciona."></div></div>
+    <p class="sb-ajuda">Macros como no statblock: <code>[DES ATQ]</code> acerto, <code>[DES 1D4]</code> dano com o atributo, <code>[2D6]</code> só o dado, <code>[DES CD]</code> a CD, <code>[MON]</code> o nome curto.
+      Na ficha, clicar no nome de uma habilidade rola o acerto e o dano dela; “+1 acerto” marca que acertou.</p>
+  </section>` : ''}`;
+}
+function renderAliado(o) {
+  const a = o.attrs || {}, pode = meu(o), gm = souGM();
+  const r = (rola, txt, cls = '', title = 'Rolar') => `<button class="sb-r ${cls}" data-rola="${rola}" title="${escH(title)}">${txt}</button>`;
+  const cor = +a.coracoes || 0, ac = Math.min(3, +a.acertos || 0), usadas = a.pericias_usadas || [];
+  const coracoes = `<span class="al-cor" title="Relacionamento: ${cor} de 5">${[0, 1, 2, 3, 4].map(i => gm
+    ? `<button data-acao="coracao" data-i="${i}" class="${i < cor ? '' : 'vazio'}" aria-label="${i + 1} coração(ões)">${i < cor ? '♥' : '♡'}</button>`
+    : `<span class="${i < cor ? '' : 'vazio'}" aria-hidden="true">${i < cor ? '♥' : '♡'}</span>`).join('')}</span>`;
+  const pips = `<span class="al-pips">${[0, 1, 2].map(i => pode ? `<button data-acao="acertos" data-i="${i}" class="${i < ac ? 'on' : ''}" aria-label="${i + 1} acerto(s)"></button>`
+    : `<span class="${i < ac ? 'on' : ''}"></span>`).join('')}</span>`;
+  const sub = [a.tamanho || 'Médio', a.tipo || 'humanoide'].join(' ') + (a.tendencia ? ', ' + a.tendencia : '');
+  const pv = pode ? `<span class="sb-pv"><input type="number" data-k="a.pv" aria-label="PV agora"> / ${+a.pvmax || 0}</span>` : `${+a.pv || 0} / ${+a.pvmax || 0}`;
+  const pers = persAl(a).map(c => r('alper:' + c, `${PERICIAS[c][0]} ${fmt(bonusPer(a, c))}`, usadas.includes(c) ? 'usada' : '',
+    usadas.includes(c) ? 'Já usada neste descanso curto (só se o mestre forçar)' : 'Rolar (gasta o uso deste descanso curto)')).join(', ');
+  const hab = ([h, t]) => {
+    const [ok, motivo] = estadoHab(a, h), nome = a[h + '_n'];
+    if (h === 'mundo' && !a.mundo_liberada && !nome) return `<div class="sb-ent al-hab off"><span class="al-tipo">${t}</span> <span class="al-st">— bloqueada</span></div>`;
+    const extra = h === 'mundo' && !a.mundo_liberada ? '' : usosTxt(limHab(a, h), a[usosKey(h)], a[h + '_rec'] || (h === 'mundo' ? 'longo' : ''));
+    const mais = pode && (h === 'padrao' || h === 'especial') && ac < 3 ? `<button class="sb-mini" data-acao="acertou" title="Acertou: ganha 1 acerto">+1 acerto</button>` : '';
+    return `<div class="sb-ent al-hab${ok ? '' : ' off'}"><span class="al-tipo">${t}:</span> ${r('al:' + h, escH(nome || t) + '.', 'sb-nome', ok ? 'Usar' : motivo)}
+      ${textoSB(a, a[h + '_desc'] || '', o)}${extra}${ok ? '' : ` <span class="al-st">(${escH(motivo)})</span>`}${mais}</div>`;
+  };
+  return `<div class="sb-topo-ln"><h2>${escH(o.name || 'Aliado')}</h2>${coracoes}</div>
+    <div class="sb-topo-ln"><p class="sb-sub">${escH(sub)}</p>${r('ini', 'Iniciativa ' + fmt(modDe(a.des)), 'sb-ini')}</div><hr class="sb-regua">
+    <p><b>Classe de Armadura</b> ${+a.ca || 10}</p>
+    <p><b>Pontos de Vida</b> ${pv}</p>
+    <p><b>Deslocamento</b> ${String(deslocM(a)).replace('.', ',')} m</p><hr class="sb-regua">
+    <div class="sb-atr">${ATR.map(([c]) => `<div><b>${ABREV[c]}</b>${r('atr:' + c, `${+a[c] || 10} (${fmt(modDe(a[c]))})`)}</div>`).join('')}</div><hr class="sb-regua">
+    <p><b>Perícias</b> ${pers || '—'}</p>
+    <p><b>Sentidos</b> ${a.sentidos ? escH(a.sentidos) + ', ' : ''}Percepção passiva ${10 + bonusPer(a, 'percepcao')}</p>
+    <p><b>Idiomas</b> ${escH(a.idiomas) || '—'}</p>
+    <p class="sb-topo-ln"><span><b class="sb-lab">Nível</b> ${+a.nivel || 1}</span><span><b class="sb-lab">Bônus de Proficiência</b> ${fmt(profDe(a))}</span><span><b class="sb-lab">Acertos</b>${pips}${ac}/3</span></p>
+    <h3>Habilidades</h3>${HABS.map(hab).join('')}
+    ${(a.interludio || []).length ? `<h3>Habilidades de Interlúdio</h3>${a.interludio.map((it, i) => `<div class="sb-ent">${r(`sb:interludio:${i}`, escH(it.n || 'Habilidade') + '.', 'sb-nome', 'Usar')} ${textoSB(a, it.desc || '', o)}${usosTxt(limDe(it), it.usados, it.rec)}</div>`).join('')}` : ''}
+    ${pode ? `<div class="al-desc"><button class="sb-mini" data-acao="al-curto" title="Libera as perícias e as habilidades que voltam no descanso curto">Descanso curto</button>
+      <button class="sb-mini" data-acao="al-longo" title="PV cheio, todos os usos de volta, acertos zerados">Descanso longo</button></div>` : ''}`;
+}
 
 function htmlFicha(pode) {
   const k = (c, ph = '', tipo = 'text', extra = '') => `<input type="${tipo}" data-k="a.${c}" placeholder="${ph}" ${extra}>`;
@@ -1869,6 +2872,12 @@ const LINHAS = {
   recursos: (i, pode) => `<div class="lin l-rec">${kl('recursos', i, 'n', 'Recurso', 'text', 'class="nome"')}${pode ? `<button data-acao="rec" data-i="${i}" data-d="-1" title="Gastar">−</button>` : '<span></span>'}
     ${kl('recursos', i, 'atual', '0', 'number')}<span>/</span>${kl('recursos', i, 'max', '0', 'number')}${pode ? `<button data-acao="rec" data-i="${i}" data-d="1" title="Recuperar">+</button>` : '<span></span>'}${tira('recursos', i, pode)}</div>
     <div class="rec-lin">recupera no <select data-k="l.recursos.${i}.rec"><option value="longo">descanso longo</option><option value="curto">descanso curto</option><option value="nunca">—</option></select></div>`,
+  tracos: linhaSB('tracos', 'Táticas de Bando. [MON] tem vantagem nas jogadas de ataque contra uma criatura se um aliado estiver a até 5 ft dela.'),
+  sb_acoes: linhaSB('sb_acoes', 'Ataque corpo a corpo com arma: [FOR ATQ] para acertar, alcance 5 ft, um alvo. Acerto: [FOR 1D6] de dano cortante.'),
+  bonus: linhaSB('bonus', 'Fuga Ágil. [MON] realiza a ação Desengajar ou Esconder.'),
+  reacoes: linhaSB('reacoes', 'Aparar. [MON] soma 2 à CA contra um ataque corpo a corpo que o acertaria.'),
+  interludio: linhaSB('interludio', 'Contatos no Submundo. Durante o interlúdio, [MON] descobre um boato útil sobre a cidade.'),
+  lendarias: linhaSB('lendarias', 'Ataque com a Cauda. [MON] faz um ataque com a cauda.'),
   notas_l: (i, pode, ab) => `<div class="lin l-nota">${seta('notas_l', i)}${kl('notas_l', i, 'n', 'Nome', 'text', 'class="nome"')}${tira('notas_l', i, pode)}</div>`
     + (ab ? `<div class="det">${descArea('notas_l', i)}</div>` : descCurta('notas_l', i)),
 };
@@ -1911,6 +2920,11 @@ function preencher() {
       cond.innerHTML = (a.condicoes || []).length ? a.condicoes.map(c => `<button class="chip-c" data-acao="-cond" data-c="${CONDICOES.includes(c) ? c : ''}" title="Tirar">${CONDICOES.includes(c) ? c : '?'} ×</button>`).join('') : 'Nenhuma';
     }
   }
+  const sbv = j.querySelector('[data-sbview]');
+  if (sbv) {
+    const al = ehAliado(o), sig = JSON.stringify([o.name, a, pode, al && [rodadaAgora(), emCombate()]]);
+    if (sbv.dataset.sig !== sig || !sbv.childElementCount) { sbv.dataset.sig = sig; sbv.innerHTML = al ? renderAliado(o) : renderStatblock(o); }
+  }
   for (const sec of j.querySelectorAll('[data-fsec]')) sec.hidden = sec.dataset.fsec !== fichaAba;
   for (const b of j.querySelectorAll('[data-fab]')) b.classList.toggle('ativa', b.dataset.fab === fichaAba);
   for (const b of j.querySelectorAll('[data-modo]')) b.classList.toggle('on', (a.modo || '') === b.dataset.modo);
@@ -1950,7 +2964,7 @@ function preencher() {
   const peso = (a.itens || []).reduce((s, it) => s + (+it.peso || 0) * (it.qtd === undefined || it.qtd === '' ? 1 : +it.qtd || 0), 0);
   const CALC = { prof:() => fmt(prof), mod:c => fmt(modDe(a[c])), res:c => fmt(modDe(a[c]) + (a['res_' + c] ? prof : 0)),
     per:c => fmt(bonusPer(a, c)), pas:c => 10 + bonusPer(a, c), ini:() => fmt(modDe(a.des)), cd:() => 8 + prof + mc, atqm:() => fmt(prof + mc),
-    nivel:() => +a.nivel || 1, iniciais:() => iniciais(o.name), xpprox:() => XP_NIVEL[Math.min(19, +a.nivel || 1)] ?? '—', peso:() => Math.round(peso * 10) / 10 + ' kg' };
+    nivel:() => +a.nivel || 1, iniciais:() => iniciais(o.name), xpprox:() => XP_NIVEL[Math.min(19, +a.nivel || 1)] ?? '—', peso:() => Math.round(peso * 10) / 10 + ' kg', sbmedia:() => mediaPV(a) == null ? '' : `(${mediaPV(a)})`, alper:() => `${persAl(a).length} de ${maxPerAl(a)}` };
   for (const c of j.querySelectorAll('[data-calc]')) { const [tipo, k] = c.dataset.calc.split(':'); escrever(c, CALC[tipo](k)); }
   const img = j.querySelector('[data-img]'); if (img) { img.hidden = !o.img; if (o.img && img.getAttribute('src') !== o.img) img.src = o.img; }
   const pdf = j.querySelector('[data-pdf]');
@@ -2014,6 +3028,9 @@ $('janela').addEventListener('change', e => {
   }
   const k = e.target.dataset.k; if (!k || !o) return;
   const t = e.target, v = t.type === 'checkbox' ? t.checked : t.type === 'number' && t.value !== '' ? +t.value : t.value;
+  if (k === 'a.nd') return mudar({ attrs:{ nd:v, prof:profND(v) } });
+  if (k === 'a.desloc_m') return mudar({ attrs:{ desloc_m:v, desloc:Math.round((+v || 0) / 1.5) * 5 } });
+  if (k === 'a.coracoes') return mudar({ attrs:{ coracoes:+v || 0 } });
   if (k.startsWith('a.')) return mudar({ attrs:{ [k.slice(2)]:v } });
   const l = /^l\.(\w+)\.(\d+)\.(\w+)$/.exec(k);
   if (l) {
@@ -2025,10 +3042,34 @@ $('janela').addEventListener('change', e => {
   if (k.startsWith('owner:')) return mudar({ owner:[...$('janela').querySelectorAll('[data-k^="owner:"]:checked')].map(i => i.dataset.k.slice(6)) });
   mudar({ [k]:v });
 });
-async function falarComFicha(text, token) {
-  if (((objs[janela] || {}).attrs || {}).privado) text = text.replace(/^\/r /, '/gr ');   // "Sussurrado": só você e o mestre
-  const r = await postar('/chat', { text, ficha:janela, token });
+async function falarComFicha(text, token, fid = janela) {
+  if (((objs[fid] || {}).attrs || {}).privado) text = text.replace(/^\/r /, '/gr ');   // "Sussurrado": só você e o mestre
+  const r = await postar('/chat', { text, ficha:fid, token });
   if (!r.ok) avisar((await r.json()).erro); else avisar('');
+}
+// muda campos de uma ficha que pode não ser a aberta (as bolinhas do token usam sem abrir a ficha)
+function mudarAttrs(fid, attrs) {
+  if (fid === janela) return mudar({ attrs });
+  const o = objs[fid]; o.attrs = { ...o.attrs, ...attrs };
+  enviar({ op:'change', id:fid, props:{ attrs } });
+}
+// usa Padrão, Especial, Suprema ou Mundo de um aliado: confere a regra, marca o uso e rola. Devolve true se usou.
+async function usarHab(fid, h) {
+  const o = objs[fid]; if (!ehAliado(o) || !meu(o)) return false;
+  const a = o.attrs || {}, [ok, motivo] = estadoHab(a, h), nome = a[h + '_n'] || HABS.find(x => x[0] === h)[1];
+  if (!ok) {                                       // fora da regra: o jogador é avisado; o mestre pode passar por cima
+    if (!souGM()) { avisar(`${nome}: ${motivo}.`); return false; }
+    if (!await confirmar(`${nome}: ${motivo}. Usar mesmo assim?`)) return false;
+  }
+  const d20 = d20De(a), modo = { vant:' (vantagem)', desv:' (desvantagem)' }[a.modo] || '', rl = rolagensSB(a, a[h + '_desc'], o), mud = {};
+  if (h === 'especial') mud.especial_rodada = emCombate() ? rodadaAgora() : null;
+  if (h === 'suprema') mud.acertos = Math.max(0, (+a.acertos || 0) - 3);
+  if (limHab(a, h)) mud[usosKey(h)] = (+a[usosKey(h)] || 0) + 1;   // só conta quando tem limite
+  if (Object.keys(mud).length) mudarAttrs(fid, mud);
+  if (rl.atq) { golpe(fid, { cat:/dist[aâ]ncia|ranged/i.test(a[h + '_desc'] || '') ? 'dist' : '' }); await falarComFicha(`/r ${d20}+${rl.atq} ${nome}${modo}`, undefined, fid); }
+  for (const d of rl.danos) await falarComFicha(`/r ${d} ${nome} (dano)`, undefined, fid);
+  if (!rl.atq && !rl.danos.length) await falarComFicha(`/em usa ${nome}`, undefined, fid);
+  return true;
 }
 $('janela').addEventListener('click', async e => {
   const b = e.target.closest('button'), o = objs[janela]; if (!b || !o) return;
@@ -2038,10 +3079,27 @@ $('janela').addEventListener('click', async e => {
   if (ac === 'del') { if (await confirmar(`Apagar “${o.name || 'sem nome'}”? Não dá para desfazer.`)) { enviar({ op:'destroy', id:janela }); fecharJanela(); } return; }
   if (b.dataset.fab) { fichaAba = b.dataset.fab; return preencher(); }
   const pode = meu(o);
+  if (b.dataset.ciclo && ehAliado(o)) {                // aliado: só proficiente ou nada, até o modificador de INT
+    if (!pode) return;
+    const tem = nivelPer(a[b.dataset.ciclo]) > 0, n = persAl(a).length, max = maxPerAl(a);
+    if (!tem && n >= max) return avisar(`Este aliado já aprendeu ${n} de ${max} perícia(s) (modificador de Inteligência, mínimo 1).`);
+    return mudar({ attrs:{ [b.dataset.ciclo]:tem ? 0 : 1 } });
+  }
   if (b.dataset.ciclo) { if (pode) mudar({ attrs:{ [b.dataset.ciclo]:(nivelPer(a[b.dataset.ciclo]) + 1) % 3 } }); return; }
   if (b.dataset.modo !== undefined) { if (pode) mudar({ attrs:{ modo:b.dataset.modo } }); return; }
   if (b.dataset.pub !== undefined) { if (pode) mudar({ attrs:{ privado:!!b.dataset.pub } }); return; }
   if (ac === 'abre') { const ch = b.dataset.lista + ':' + b.dataset.i; abertas.has(ch) ? abertas.delete(ch) : abertas.add(ch); return preencher(); }
+  if (ac === 'coracao') { if (souGM()) { const i = +b.dataset.i + 1; mudar({ attrs:{ coracoes:(+a.coracoes || 0) === i ? i - 1 : i } }); } return; }
+  if (ac === 'acertos') { if (pode) { const i = +b.dataset.i + 1; mudar({ attrs:{ acertos:(+a.acertos || 0) === i ? i - 1 : i } }); } return; }
+  if (ac === 'acertou') { if (pode) mudar({ attrs:{ acertos:Math.min(3, (+a.acertos || 0) + 1) } }); return; }
+  if (ac === 'sb-curto' || ac === 'sb-longo') { if (pode) mudar({ attrs:resetUsos(a, ac === 'sb-curto' ? 'curto' : 'longo') }); return; }
+  if (ac === 'al-curto' || ac === 'al-longo') {
+    if (!pode) return;
+    const tipo = ac === 'al-curto' ? 'curto' : 'longo';
+    mudar({ attrs:{ ...resetUsos(a, tipo), ...(tipo === 'curto' ? { pericias_usadas:[] } : { pericias_usadas:[], acertos:0, especial_rodada:null, pv:+a.pvmax || a.pv }) } });
+    return falarComFicha(ac === 'al-curto' ? '/em faz um descanso curto' : '/em faz um descanso longo');
+  }
+  if (ac === 'pvmedia') { const m = mediaPV(a); if (m == null) return avisar('Escreva os dados de vida, como 2d8.'); if (pode) mudar({ attrs:{ pvmax:m, pv:m } }); return; }
   if (ac === 'insp') { if (pode) mudar({ attrs:{ inspiracao:!a.inspiracao } }); return; }
   if (ac === 'profres') { if (pode) mudar({ attrs:{ ['res_' + b.dataset.c]:!a['res_' + b.dataset.c] } }); return; }
   if (ac === '+l') {
@@ -2118,6 +3176,30 @@ $('janela').addEventListener('click', async e => {
     mudar({ attrs:{ dv:+a.dv - 1 } });
     return falarComFicha(`/r 1${dado}+@{con_mod} dado de vida`);
   }
+  if (tipo === 'al') { await usarHab(janela, k); return; }   // habilidade do aliado (a mesma das bolinhas do token)
+  if (tipo === 'alper') {                            // perícia do aliado: 1 uso por descanso curto, ou quando o mestre força
+    const usadas = a.pericias_usadas || [], usada = usadas.includes(k);
+    if (usada) {
+      if (!souGM()) return avisar(`${PERICIAS[k][0]} já foi usada neste descanso curto. Só o mestre pode forçar.`);
+      if (!await confirmar(`${PERICIAS[k][0]} já foi usada neste descanso curto. Forçar o teste?`)) return;
+    }
+    if (!usada) mudar({ attrs:{ pericias_usadas:[...usadas, k] } });
+    return falarComFicha(`/r ${d20}+@{${PERICIAS[k][1]}_mod}+@{prof} ${PERICIAS[k][0]}${usada ? ' (forçado)' : ''}${modo}`);
+  }
+  if (tipo === 'sb') {                               // ação do statblock: rola o [X ATQ] e os dados que o texto tiver
+    const [, lista, i] = b.dataset.rola.split(':'), it = (a[lista] || [])[i] || {}, nome = it.n || 'ação', rl = rolagensSB(a, it.desc, o);
+    const lim = limDe(it), usados = +it.usados || 0;
+    if (lim && usados >= lim) {                      // sem usos: o jogador é avisado; o mestre pode passar por cima
+      const motivo = `${nome}: sem usos (${lim}/${lim}); volta no descanso ${recNome(it.rec)}`;
+      if (!souGM()) return avisar(motivo + '.');
+      if (!await confirmar(motivo + '. Usar mesmo assim?')) return;
+    }
+    if (lim && pode) { const l = structuredClone(a[lista]); l[i].usados = usados + 1; mudar({ attrs:{ [lista]:l } }); }
+    if (rl.atq) { golpe(janela, { cat:/dist[aâ]ncia|ranged/i.test(it.desc || '') ? 'dist' : '' }); await falarComFicha(`/r ${d20}+${rl.atq} ${nome}${modo}`); }
+    for (const d of rl.danos) await falarComFicha(`/r ${d} ${nome}${lista === 'interludio' ? '' : ' (dano)'}`);   // interlúdio: o dado não é dano
+    if (!rl.atq && !rl.danos.length) await falarComFicha(`/em usa ${nome}`);
+    return;
+  }
   if (tipo === 'atq') {                              // como no Roll20: um clique rola o acerto e o dano
     const atq = (a.ataques || [])[k] || {}, nome = atq.n || 'ataque';
     golpe(janela, atq);
@@ -2188,9 +3270,31 @@ $('zoomIn').onclick  = () => mudarZoom(1.2);
 $('zoomOut').onclick = () => mudarZoom(1 / 1.2);
 $('zoomVal').onclick = () => mudarZoom(1 / zoom);
 
+// pinça com dois dedos: zoom no meio dos dedos (o segundo dedo cancela o arraste do primeiro)
+const dedos = new Map(); let pinca = null;
+const meioDist = () => { const [a, b] = [...dedos.values()]; return { x:(a.x + b.x) / 2, y:(a.y + b.y) / 2, d:Math.hypot(a.x - b.x, a.y - b.y) }; };
+palco.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'touch') return;
+  dedos.set(e.pointerId, { x:e.clientX, y:e.clientY });
+  if (dedos.size === 2) {
+    pinca = meioDist().d; pan = null; regua = null; traco = null; nevoaSel = null;
+    if (arrastando) { const t = objs[arrastando.id]; [t.x, t.y] = arrastando.de; arrastando.el.classList.remove('drag'); arrastando = null; render(); }
+  }
+}, true);
+palco.addEventListener('pointermove', e => {
+  if (!dedos.has(e.pointerId)) return;
+  dedos.set(e.pointerId, { x:e.clientX, y:e.clientY });
+  if (dedos.size === 2 && pinca) {
+    const m = meioDist(); if (m.d > 10) { mudarZoom(m.d / pinca, m.x, m.y); pinca = m.d; }
+    e.stopPropagation();
+  }
+}, true);
+const soltaDedo = e => { dedos.delete(e.pointerId); if (dedos.size < 2) pinca = null; };
+palco.addEventListener('pointerup', soltaDedo, true); palco.addEventListener('pointercancel', soltaDedo, true);
+
 let pan = null;                                // arrastar o fundo (ou com o botão do meio em qualquer lugar)
 palco.addEventListener('pointerdown', e => {
-  if (pan || mira || regua || arrastando || (ferramenta && e.button === 0) || !(e.button === 0 || e.button === 1)) return;
+  if (pinca || pan || mira || regua || arrastando || (ferramenta && e.button === 0) || !(e.button === 0 || e.button === 1)) return;
   if (e.button === 0 && e.target.closest('.tok, .porta')) return;
   pan = { x:e.clientX, y:e.clientY, sl:palco.scrollLeft, st:palco.scrollTop };
   palco.setPointerCapture(e.pointerId); palco.classList.add('puxando');
@@ -2207,21 +3311,27 @@ palco.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(
 /* ---- layouts: o jogador escolhe em Configurações; o mestre usa sempre a mesa do mestre ---- */
 const LAYOUTS = [['padrao', 'Padrão', 'Mapa grande, painel com chat e abas à direita, iniciativa em cima do mapa.', 'p'],
   ['completo', 'Completo', 'Seu personagem sempre à mostra à esquerda.', 'ep'],
-  ['imersivo', 'Imersivo', 'Só o mapa. Personagem, chat e ferramentas flutuam; o painel abre pela barra de baixo.', '']];
+  ['imersivo', 'Imersivo', 'Só o mapa. Personagem, chat e ferramentas flutuam; o painel abre pela barra de baixo.', ''],
+  ['celular', 'Celular', 'Para tela de toque: mapa na tela toda, pinça para zoom, painel sobe de baixo.', '']];
 let layoutAtual = '';
-const layoutEscolhido = () => souGM() ? 'mestre' : (LAYOUTS.some(l => l[0] === localStorage.getItem('nothic-layout')) ? localStorage.getItem('nothic-layout') : 'padrao');
+// o mestre usa a mesa do mestre, a não ser que esteja no celular
+const layoutEscolhido = () => {
+  const l = localStorage.getItem('nothic-layout');
+  if (souGM()) return l === 'celular' ? 'celular' : 'mestre';
+  return LAYOUTS.some(x => x[0] === l) ? l : 'padrao';
+};
 function aplicarLayout() {
   const l = layoutEscolhido(); if (l === layoutAtual) return;
   layoutAtual = l;
   for (const c of [...document.body.classList]) if (c.startsWith('lay-')) document.body.classList.remove(c);
   document.body.classList.add('lay-' + l);
   const ini = $('ini'); ini.hidden = false;           // a iniciativa muda de lugar conforme o layout
-  ini.classList.toggle('faixa', l === 'padrao' || l === 'imersivo');
+  ini.classList.toggle('faixa', l === 'padrao' || l === 'imersivo' || l === 'celular');
   if (l === 'completo') $('eu').appendChild(ini);
   else if (l === 'mestre') $('painel').prepend(ini);
   else $('area').appendChild(ini);
   $('eu').classList.toggle('vidro', l === 'imersivo');
-  if (l !== 'imersivo') document.body.classList.remove('painel-aberto');
+  if (l !== 'imersivo' && l !== 'celular') document.body.classList.remove('painel-aberto');
   $('iniVolta').textContent = l === 'mestre' ? '‹' : '◀';
   $('iniVai').textContent = l === 'mestre' ? 'Próximo' : '▶';
   assinaturaEu = '';
@@ -2232,19 +3342,146 @@ function aplicarLayout() {
     const m = el('i', 'm'); if (id !== 'padrao') m.appendChild(el('u')); mini.appendChild(m);
     if (lados.includes('p')) mini.appendChild(Object.assign(el('i'), { style:'width:24px' }));
     const txt = el('span'); txt.append(el('b', '', nome), el('small', '', desc));
-    b.append(mini, txt); b.onclick = () => { localStorage.setItem('nothic-layout', id); render(); mostrarAba(id === 'imersivo' ? 'config' : aba); };
+    b.append(mini, txt); b.onclick = () => { localStorage.setItem('nothic-layout', id); render(); mostrarAba(id === 'imersivo' || id === 'celular' ? 'config' : aba); };
     $('opLayouts').appendChild(b);
   }
 }
 $('btnConfig').onclick = () => mostrarAba('config');
-$('ferrMagia').onclick = e => $('btnMagia').onclick({ target:e.currentTarget });
+/* ---- campanhas (só o mestre): várias mesas no mesmo servidor, como a lista de jogos do Roll20 ---- */
+async function pedirCamp(corpo) {
+  const r = await postar('/campanha', corpo), d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.erro || 'erro ' + r.status);
+  return d;
+}
+const quando = t => new Date(t * 1000).toLocaleString('pt-BR', { dateStyle:'short', timeStyle:'short' });
+async function renderCampanhas() {
+  const box = $('opCampanhas');
+  if (!souGM()) { box.hidden = true; return; }
+  box.hidden = false;
+  let d;
+  try { d = await pedirCamp({ acao:'listar' }); } catch (e) { box.textContent = 'Não deu para listar as campanhas: ' + e.message; return; }
+  box.innerHTML = '';
+  box.appendChild(el('p', 'ctit', 'Campanhas'));
+  for (const c of d.lista) {
+    const atual = c.id === d.ativa, l = el('div', 'linha' + (atual ? ' atual' : '')), t = el('span');
+    t.append(el('b', '', c.nome), el('small', '', [atual && 'aberta agora', `${c.mapas} mapa(s)`, `${c.fichas} ficha(s)`, 'mudou ' + quando(c.mudou)].filter(Boolean).join(' · ')));
+    l.appendChild(t);
+    const bt = (txt, acao, title) => { const b = el('button', '', txt); b.type = 'button'; Object.assign(b.dataset, { camp:acao, id:c.id, nome:c.nome }); if (title) b.title = title; l.appendChild(b); };
+    if (!atual) bt('Abrir', 'trocar', 'Abre esta campanha na mesa (a tela de todo mundo recarrega)');
+    bt('Renomear', 'renomear'); bt('Duplicar', 'duplicar', 'Uma cópia, para testar ou começar outro grupo');
+    bt('Baixar', 'baixar', 'Backup: um arquivo .json com tudo (mapas, fichas, chat)');
+    if (!atual) bt('Apagar', 'apagar');
+    box.appendChild(l);
+  }
+  const l = el('div', 'linha');
+  for (const [txt, acao] of [['Nova campanha', 'criar'], ['Importar backup…', 'importar']]) { const b = el('button', '', txt); b.type = 'button'; b.dataset.camp = acao; l.appendChild(b); }
+  box.appendChild(l);
+  box.appendChild(el('p', 'dica', 'Todas usam o mesmo link do mestre, e os jogadores entram pelo link de sempre. Apagar não tira as imagens da pasta uploads.'));
+}
+function escolherJson() {
+  return new Promise(ok => { const i = Object.assign(document.createElement('input'), { type:'file', accept:'.json,application/json' }); i.onchange = () => ok(i.files[0]); i.click(); });
+}
+$('opCampanhas').addEventListener('click', async e => {
+  const b = e.target.closest('[data-camp]'); if (!b) return;
+  const { camp:acao, id, nome } = b.dataset;
+  avisar('');
+  try {
+    if (acao === 'criar' || acao === 'importar') {
+      let dados;
+      if (acao === 'importar') {
+        const f = await escolherJson(); if (!f) return;
+        try { dados = JSON.parse(await f.text()); } catch { return avisar('Esse arquivo não é um backup do Nothic.'); }
+      }
+      const n = (await perguntar(acao === 'criar' ? 'Nome da nova campanha:' : 'Nome da campanha importada:', dados && dados.nome || '') || '').trim(); if (!n) return;
+      const r = await pedirCamp({ acao, nome:n, dados });
+      if (await confirmar(`Abrir “${n}” agora? A tela de todos na mesa recarrega.`)) await pedirCamp({ acao:'trocar', id:r.id });
+    }
+    if (acao === 'trocar' && await confirmar(`Abrir “${nome}”? A tela de todos na mesa recarrega na campanha nova.`)) await pedirCamp({ acao, id });
+    if (acao === 'renomear') { const n = (await perguntar('Novo nome:', nome) || '').trim(); if (n && n !== nome) await pedirCamp({ acao, id, nome:n }); }
+    if (acao === 'duplicar') await pedirCamp({ acao, id });
+    if (acao === 'baixar') { const a = Object.assign(document.createElement('a'), { href:`/campanha/baixar${Q}&id=${encodeURIComponent(id)}`, download:`nothic-${id}.json` }); a.click(); }
+    if (acao === 'apagar' && await confirmar(`Apagar a campanha “${nome}” com todos os mapas, fichas e chat dela? Não dá para desfazer (use Baixar antes, se quiser um backup).`)) await pedirCamp({ acao, id });
+  } catch (err) { avisar(err.message); }
+  renderCampanhas();
+});
+
+/* ---- desempenho gráfico: presets e ajuste fino, guardados neste navegador ---- */
+function aplicarDesempenho() {
+  document.body.classList.toggle('sem-vidro', !perf.vidro);
+  document.body.classList.toggle('sem-anim', !perf.anim);
+  R = perf.luz; mascChave = null;
+  localStorage.setItem('nothic-desempenho', JSON.stringify({ res:perf.res, luz:perf.luz, anim:perf.anim, vidro:perf.vidro }));
+}
+function renderDesempenho() {
+  const box = $('opDesempenho'); box.innerHTML = '';
+  box.appendChild(el('p', 'ctit', 'Desempenho gráfico'));
+  const igual = k => ['res', 'luz', 'anim', 'vidro'].every(c => PERF[k][c] === perf[c]);
+  let l = el('div', 'linha');
+  for (const k of Object.keys(PERF)) {
+    const b = el('button', igual(k) ? 'on' : '', PERF[k].nome); b.type = 'button'; b.dataset.preset = k; b.title = PERF[k].desc;
+    b.setAttribute('aria-pressed', igual(k)); l.appendChild(b);
+  }
+  box.appendChild(l);
+  const op = (nome, sub, chave, valores) => {
+    const l = el('div', 'linha'), t = el('span'); t.append(el('b', '', nome), el('small', '', sub)); l.appendChild(t);
+    const sel = opcoes(el('select'), valores.map(([v, n]) => [String(v), n]), String(perf[chave])); sel.dataset.perf = chave; l.appendChild(sel);
+    box.appendChild(l);
+  };
+  op('Resolução do mapa', 'névoa, luz e efeitos; menos = mais leve', 'res', [[0, 'Da tela'], [1, '1×'], [.75, '0,75×']]);
+  op('Detalhe da luz dinâmica', 'sombra das paredes e visão', 'luz', [[16, 'Fino'], [8, 'Grosso']]);
+  op('Animações', 'magias com partículas, névoa sumindo, tokens deslizando', 'anim', [[true, 'Ligadas'], [false, 'Desligadas']]);
+  op('Vidro e sombras', 'o fundo borrado dos painéis pesa em placa fraca', 'vidro', [[true, 'Ligados'], [false, 'Desligados']]);
+  box.appendChild(el('p', 'dica', 'Vale só para este navegador. Em PC fraco, comece por “PC de batata” e vá ligando o que fizer falta.'));
+}
+$('opDesempenho').addEventListener('click', e => {
+  const b = e.target.closest('[data-preset]'); if (!b) return;
+  const { nome, desc, ...v } = PERF[b.dataset.preset]; Object.assign(perf, v);
+  aplicarDesempenho(); renderDesempenho(); render();
+});
+$('opDesempenho').addEventListener('change', e => {
+  const k = e.target.dataset.perf; if (!k) return;
+  perf[k] = k === 'anim' || k === 'vidro' ? e.target.value === 'true' : +e.target.value;
+  aplicarDesempenho(); renderDesempenho(); render();
+});
+aplicarDesempenho();
+
+// ímã aceso = encaixa na grade (padrão); apagado = o mestre solta o token onde quiser
+let semGrade = localStorage.getItem('nothic-semgrade') === '1';
+const mostrarIma = () => { $('semGrade').classList.toggle('on', !semGrade); $('semGrade').setAttribute('aria-pressed', !semGrade); };
+$('semGrade').onclick = () => { semGrade = !semGrade; localStorage.setItem('nothic-semgrade', semGrade ? '1' : ''); mostrarIma(); };
+mostrarIma();
+$('ferrMagia').onclick =e => $('btnMagia').onclick({ target:e.currentTarget });
 $('ferramentas').addEventListener('click', e => {
   const b = e.target.closest('[data-ferr]'); if (!b) return;
   ferramenta = b.dataset.ferr;
+  poli = pincel = nevoaSel = nevCursor = null; mostrarPaletaNevoa();
+  if (ferramenta !== 'sel' && selTok.size) { selTok.clear(); render(); }
+  if (paginaAtual().id) desenharNevoa(paginaAtual(), px());
   for (const x of $('ferramentas').querySelectorAll('[data-ferr]')) x.classList.toggle('on', x === b);
   board.classList.toggle('mira', !!ferramenta);
   if (ferramenta) board.dataset.ferr = ferramenta; else delete board.dataset.ferr;
 });
+function mostrarPaletaNevoa() {
+  const pal = $('nevoaPaleta'), b = document.querySelector('#ferramentas [data-ferr="nevoa"]');
+  pal.hidden = ferramenta !== 'nevoa'; if (pal.hidden) return;
+  for (const x of pal.querySelectorAll('[data-nmodo]')) x.classList.toggle('on', x.dataset.nmodo === nev.modo);
+  for (const x of pal.querySelectorAll('[data-nforma]')) x.classList.toggle('on', x.dataset.nforma === nev.forma);
+  pal.querySelector('.raio').hidden = nev.forma !== 'pincel'; $('nevoaRaio').value = nev.raio;
+  const r = b.getBoundingClientRect(), nav = $('ferramentas').getBoundingClientRect();
+  pal.style.left = nav.right + 8 + 'px'; pal.style.top = Math.max(8, r.top + r.height / 2 - pal.offsetHeight / 2) + 'px';
+}
+$('nevoaPaleta').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const pg = paginaAtual();
+  if (b.dataset.nmodo) { nev.modo = b.dataset.nmodo; localStorage.setItem('nothic-nevoa-modo', nev.modo); }
+  if (b.dataset.nforma) { nev.forma = b.dataset.nforma; localStorage.setItem('nothic-nevoa-forma', nev.forma); poli = null; }
+  if (b.dataset.nacao === 'desfazer') desfazerNevoa(pg);
+  if (b.dataset.nacao === 'revelar') nevoaTudo(pg, 0);
+  if (b.dataset.nacao === 'cobrir') nevoaTudo(pg, 1);
+  mostrarPaletaNevoa(); if (pg.id) desenharNevoa(pg, px());
+});
+$('nevoaRaio').oninput = e => { nev.raio = +e.target.value; localStorage.setItem('nothic-nevoa-raio', nev.raio); };
+addEventListener('resize', mostrarPaletaNevoa);
 $('doca').addEventListener('click', e => {
   const b = e.target.closest('[data-doca]'); if (!b) return;
   const a = b.dataset.doca, aberto = document.body.classList.contains('painel-aberto');
@@ -2389,13 +3626,13 @@ function golpe(fid, atq) {                              // corpo a corpo: o toke
   if (!efeito) return;                                  // ataque mágico: fica com as animações de magia
   const pg = paginaAtual(), toks = naPagina('token', pg), eu = tokenDe(fid);
   if (!eu) return;
-  const [id, t] = eu, n = t.n || 1, lado = k => k === 'foe' ? 'foe' : 'pc';    // herói e aliado são do mesmo lado
+  const [id, t] = eu, n = t.n || 1, lado = k => k === 'foe' ? 'foe' : k === 'npc' ? 'npc' : 'pc';    // player e aliado são do mesmo lado
   const m = String(atq.r || '').replace(',', '.').match(/[\d.]+/);   // "24/96 m": vale o alcance normal; à distância sem alcance: o mapa todo
   const alc = m ? Math.max(1, Math.round(+m[0] / (/ft|p[ée]/i.test(atq.r) ? 5 : 1.5))) : efeito === 'flecha' ? Infinity : 1;
   const gap = (a, an, b, bn) => Math.max(0, b - (a + an - 1), a - (b + bn - 1));   // distância em casas entre as bordas
   const perto = toks.filter(([oid]) => oid !== id).map(([, o]) => {
     const on = o.n || 1;
-    return { o, d:Math.max(gap(Math.round(t.x), n, Math.round(o.x), on), gap(Math.round(t.y), n, Math.round(o.y), on)), inimigo:lado(o.kind || 'foe') !== lado(t.kind || 'foe') };
+    return { o, d:Math.max(gap(Math.round(t.x), n, Math.round(o.x), on), gap(Math.round(t.y), n, Math.round(o.y), on)), inimigo:lado(tagDe(o)) !== lado(tagDe(t)) && tagDe(o) !== 'npc' && tagDe(t) !== 'npc' };   // NPC é neutro
   }).filter(c => c.d <= alc);
   // inimigo > amigo > direita; no mesmo nível, o mais próximo; empate, sorteio
   const grupo = perto.some(c => c.inimigo) ? perto.filter(c => c.inimigo) : perto, menor = Math.min(...grupo.map(c => c.d));

@@ -6,10 +6,16 @@
 
   // hw[y*W+x] = aresta horizontal na linha y; vw[y*(W+1)+x] = vertical na coluna x. 1 = parede, 2 = porta.
   // Paredes seguidas viram um segmento só (menos segmentos = menos contas por raio).
+  // h(x,y) / v(x,y): essa aresta está fechada (parede ou porta fechada)?
+  function bloqueios(pg, abertas) {
+    const W = pg.w;
+    return {
+      h: (x, y) => { const v = pg.hw ? pg.hw[y * W + x] : 0; return v === 1 || (v === 2 && !abertas[`h:${x}:${y}`]); },
+      v: (x, y) => { const k = pg.vw ? pg.vw[y * (W + 1) + x] : 0; return k === 1 || (k === 2 && !abertas[`v:${x}:${y}`]); },
+    };
+  }
   function segmentos(pg, abertas = {}) {
-    const W = pg.w, H = pg.h, segs = [];
-    const h = (x, y) => { const v = pg.hw ? pg.hw[y * W + x] : 0; return v === 1 || (v === 2 && !abertas[`h:${x}:${y}`]); };
-    const v = (x, y) => { const k = pg.vw ? pg.vw[y * (W + 1) + x] : 0; return k === 1 || (k === 2 && !abertas[`v:${x}:${y}`]); };
+    const W = pg.w, H = pg.h, segs = [], { h, v } = bloqueios(pg, abertas);
     for (let y = 0; y <= H; y++) for (let x = 0; x < W;) {
       if (!h(x, y)) { x++; continue; }
       let x1 = x; while (x1 < W && h(x1, y)) x1++;
@@ -22,6 +28,29 @@
     }
     segs.push([0, 0, W, 0], [W, 0, W, H], [W, H, 0, H], [0, H, 0, 0]);   // a borda do mapa
     return segs;
+  }
+
+  // "sala" de um quadrado: tudo que se alcança sem cruzar parede nem porta fechada (índices y*W+x)
+  function sala(pg, x0, y0, abertas = {}) {
+    const W = pg.w, H = pg.h, { h, v } = bloqueios(pg, abertas), visto = new Uint8Array(W * H), fila = [y0 * W + x0];
+    visto[fila[0]] = 1;
+    for (let i = 0; i < fila.length; i++) {
+      const x = fila[i] % W, y = (fila[i] - x) / W;
+      for (const [nx, ny, bloq] of [[x + 1, y, v(x + 1, y)], [x - 1, y, v(x, y)], [x, y + 1, h(x, y + 1)], [x, y - 1, h(x, y)]]) {
+        if (bloq || nx < 0 || ny < 0 || nx >= W || ny >= H || visto[ny * W + nx]) continue;
+        visto[ny * W + nx] = 1; fila.push(ny * W + nx);
+      }
+    }
+    return fila;
+  }
+  // ponto dentro do polígono (par-ímpar)
+  function dentroPoligono(poly, px, py) {
+    let d = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i], [xj, yj] = poly[j];
+      if ((yi > py) !== (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) d = !d;
+    }
+    return d;
   }
 
   // distância até a primeira parede na direção (dx, dy), ou Infinity
@@ -88,7 +117,7 @@
     return [P(0, -w), P(L, -w), P(L, w), P(0, w)];
   }
 
-  Object.assign(exp, { segmentos, raio, visao, cruzaParede, dentroArea, quadradosAtingidos, contorno });
+  Object.assign(exp, { segmentos, sala, dentroPoligono, raio, visao, cruzaParede, dentroArea, quadradosAtingidos, contorno });
 
   // ---- autoteste (node nothic-luz.js) ----
   if (typeof require !== 'undefined' && typeof module !== 'undefined' && require.main === module) {
@@ -98,14 +127,7 @@
     for (let y = 0; y < H; y++) vw[y * (W + 1) + 3] = 1;
     vw[1 * (W + 1) + 3] = 2;
     const pg = { w: W, h: H, hw, vw };
-    const dentro = (poly, px, py) => {   // ponto no polígono (par-ímpar)
-      let d = false;
-      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-        const [xi, yi] = poly[i], [xj, yj] = poly[j];
-        if ((yi > py) !== (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) d = !d;
-      }
-      return d;
-    };
+    const dentro = dentroPoligono;
     const fechada = segmentos(pg), aberta = segmentos(pg, { 'v:3:1': true });
     assert.strictEqual(fechada.filter(s => s[0] === 3 && s[2] === 3).length, 1, 'parede + porta fechada viram um segmento');
     let v = visao(1.5, 1.5, fechada);
@@ -116,6 +138,12 @@
     assert(!dentro(v, 5.5, 3.5), 'mas não o canto escondido atrás da parede');
     assert(cruzaParede(1.5, 1.5, 4.5, 1.5, fechada) && !cruzaParede(1.5, 1.5, 4.5, 1.5, aberta));
     assert(!cruzaParede(0.5, 0.5, 2.5, 3.5, fechada), 'andar do mesmo lado');
+
+    // sala: a parede em x=3 separa 3 colunas de 3; a porta fechada também; aberta, junta tudo
+    assert.strictEqual(sala(pg, 0, 0, {}).length, 3 * H, 'sala da esquerda: 3x4 quadrados');
+    assert.strictEqual(sala(pg, 5, 3, {}).length, 3 * H, 'sala da direita');
+    assert.strictEqual(sala(pg, 0, 0, { 'v:3:1': true }).length, W * H, 'porta aberta junta as salas');
+    assert(dentroPoligono([[0, 0], [4, 0], [0, 4]], 1, 1) && !dentroPoligono([[0, 0], [4, 0], [0, 4]], 3, 3), 'triângulo');
 
     // áreas: bola de fogo (raio 20 ft) no ponto (5,5) atinge 4 quadrados para cada lado
     const n = quadradosAtingidos({ shape: 'circulo', x: 5, y: 5, size: 20 }, 20, 20).length;

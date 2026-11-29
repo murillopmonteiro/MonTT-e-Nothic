@@ -11,7 +11,7 @@ as seguintes esperam até haver ops e devolvem todas de uma vez. (SSE seria mais
 simples, mas o túnel rápido da Cloudflare segura o stream inteiro.)
 
 Papéis: quem tem ?gm=<segredo> é o mestre e pode tudo. Quem tem ?p=<nome> é
-jogador: só move tokens cujo `owner` tem o nome dele, e nunca recebe objetos
+jogador: só move tokens cujo `owner` tem o nome dele (ou '*', todos), e nunca recebe objetos
 com layer 'gm' nem campos que começam com 'gm' (notas do mestre).
 
 Chat (POST /chat): o servidor rola os dados, como o Roll20, então ninguém forja
@@ -19,13 +19,18 @@ resultado. Mensagens com `to` (sussurros, /gr) só chegam a quem está na lista.
 Efeitos passageiros (POST /fx: ping, régua) vão para todos e não são salvos.
 Fichas (character) e handouts só chegam ao jogador dono ou a quem está em `ver`;
 @{atributo} no chat é trocado pelo número da ficha aqui no servidor.
+
+Campanhas (POST /campanha, só o mestre): cada uma é um arquivo campanha*.json na pasta
+(campanha.json é a primeira); campanha-ativa.txt diz qual está aberta. Todas usam o
+mesmo link do mestre. Trocar de campanha recarrega a tela de todo mundo.
 """
-import json, os, queue, random, re, secrets, sys, threading, time, uuid
+import json, os, queue, random, re, secrets, sys, threading, time, unicodedata, uuid
 from collections import Counter
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from urllib.parse import parse_qs, urlsplit
 
 PASTA = os.path.dirname(os.path.abspath(__file__))
+PASTA_CAMP = PASTA                      # onde ficam os campanha*.json (o autoteste usa uma pasta temporária)
 ARQUIVO = os.path.join(PASTA, 'campanha.json')
 OPS = {'add', 'change', 'destroy'}
 MAX_CORPO = 256 * 1024
@@ -51,13 +56,21 @@ class Proibido(Exception):
 
 
 def carregar():
-    global estado, sujo
+    global estado, sujo, ARQUIVO
+    ARQUIVO = arquivo_de(ler_ativa())
     if os.path.exists(ARQUIVO):
         with open(ARQUIVO, encoding='utf-8') as f:
             estado = json.load(f)
     if not estado.get('gm'):
         estado['gm'] = secrets.token_urlsafe(9)   # o link do mestre; fica no campanha.json
         sujo = True                               # grava já, senão reiniciar mudaria o link
+
+
+def escrever(arq, dados):
+    tmp = arq + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        f.write(dados)
+    os.replace(tmp, arq)   # troca atômica: não corrompe se cair no meio
 
 
 def gravar_periodicamente():
@@ -68,12 +81,150 @@ def gravar_periodicamente():
         with trava:
             if not sujo:
                 continue
-            dados = json.dumps(estado, ensure_ascii=False)
+            dados, arq = json.dumps(estado, ensure_ascii=False), ARQUIVO   # o arquivo junto: trocar de campanha muda ARQUIVO
             sujo = False
-        tmp = ARQUIVO + '.tmp'
-        with open(tmp, 'w', encoding='utf-8') as f:
-            f.write(dados)
-        os.replace(tmp, ARQUIVO)   # troca atômica: não corrompe se cair no meio
+        escrever(arq, dados)
+
+
+# ---------------------------------------------------------------- campanhas
+
+ID_CAMP = re.compile(r'^[a-z0-9][a-z0-9-]{0,39}$')
+
+
+def arquivo_de(cid):
+    return os.path.join(PASTA_CAMP, 'campanha.json' if cid == 'campanha' else f'campanha-{cid}.json')
+
+
+def ler_ativa():
+    try:
+        with open(os.path.join(PASTA_CAMP, 'campanha-ativa.txt'), encoding='utf-8') as f:
+            cid = f.read().strip()
+        return cid if ID_CAMP.match(cid) and os.path.exists(arquivo_de(cid)) else 'campanha'
+    except OSError:
+        return 'campanha'
+
+
+def ativa():
+    nome = os.path.basename(ARQUIVO)
+    return 'campanha' if nome == 'campanha.json' else nome[len('campanha-'):-len('.json')]
+
+
+def novo_id(nome):
+    base = re.sub(r'[^a-z0-9]+', '-', unicodedata.normalize('NFKD', nome.lower()).encode('ascii', 'ignore').decode()).strip('-')[:30] or 'campanha'
+    cid, n = base, 2
+    while cid in ('campanha', 'ativa') or os.path.exists(arquivo_de(cid)):
+        cid, n = f'{base}-{n}', n + 1
+    return cid
+
+
+def nome_valido(nome):
+    nome = (nome or '').strip() if isinstance(nome, str) else ''
+    if not 0 < len(nome) <= 60:
+        raise ValueError('dê um nome de 1 a 60 letras')
+    return nome
+
+
+def ler_camp(cid):
+    with open(arquivo_de(cid), encoding='utf-8') as f:
+        return json.load(f)
+
+
+def resumo(cid, dados):
+    objs = dados.get('objs') or {}
+    return {'id': cid, 'nome': dados.get('nome') or ('Campanha' if cid == 'campanha' else cid),
+            'mapas': sum(1 for o in objs.values() if o.get('type') == 'page'),
+            'fichas': sum(1 for o in objs.values() if o.get('type') == 'character'),
+            'mudou': int(os.path.getmtime(arquivo_de(cid))) if os.path.exists(arquivo_de(cid)) else int(time.time())}
+
+
+def listar_camps():
+    atual = ativa()
+    with trava:
+        out = [resumo(atual, estado)]   # a aberta vem da memória (pode nem estar gravada ainda)
+    for nome in sorted(os.listdir(PASTA_CAMP)):
+        m = re.match(r'^campanha(?:-([a-z0-9][a-z0-9-]*))?\.json$', nome)
+        if not m or m[1] == 'ativa':
+            continue
+        cid = m[1] or 'campanha'
+        if cid == atual:
+            continue
+        try:
+            out.append(resumo(cid, ler_camp(cid)))
+        except (OSError, ValueError):
+            continue   # arquivo quebrado: não aparece na lista
+    return out
+
+
+def trocar_camp(cid):
+    """Grava a campanha aberta, abre a outra e faz todo mundo recarregar a mesa."""
+    global estado, ARQUIVO, sujo
+    if not ID_CAMP.match(cid) or not os.path.exists(arquivo_de(cid)):
+        raise ValueError('campanha não existe')
+    nova = ler_camp(cid)
+    if not isinstance(nova.get('objs'), dict):
+        raise ValueError('arquivo de campanha inválido')
+    with trava:
+        escrever(ARQUIVO, json.dumps(estado, ensure_ascii=False))
+        nova['gm'] = estado['gm']                                     # o mesmo link do mestre em todas
+        nova['seq'] = max(nova.get('seq') or 0, estado['seq']) + 1    # seq só cresce: nenhuma tela confunde as duas
+        for o in nova['objs'].values():
+            if o.get('type') == 'player':
+                o['online'] = False   # quem está na mesa marca de novo ao recarregar
+        estado, ARQUIVO, sujo = nova, arquivo_de(cid), True
+        # cada sessão recebe o aviso e fica marcada (quem = None): o poll que já espera na fila
+        # e o próximo poll dela entregam o aviso; ela não conta mais presença nesta campanha
+        for sess in sessoes.values():
+            sess[0].put({'op': 'recarregar'}); sess[1] = None
+        clientes.clear(); conexoes.clear()
+    escrever(os.path.join(PASTA_CAMP, 'campanha-ativa.txt'), cid)
+
+
+def campanha(quem, corpo):
+    """Gerenciar campanhas: listar, criar, trocar, renomear, duplicar, apagar e importar (backup)."""
+    global sujo
+    if quem[0] != 'gm':
+        raise Proibido('só o mestre gerencia campanhas')
+    acao, cid = corpo.get('acao'), corpo.get('id')
+    if acao == 'listar':
+        return {'ativa': ativa(), 'lista': listar_camps()}
+    if acao in ('criar', 'importar'):
+        nome = nome_valido(corpo.get('nome'))
+        dados = corpo.get('dados') if acao == 'importar' else {'seq': 0, 'objs': {}}
+        if not isinstance(dados, dict) or not isinstance(dados.get('objs'), dict):
+            raise ValueError('esse arquivo não é um backup do Nothic')
+        novo = novo_id(nome)
+        with trava:
+            segredo = estado['gm']
+        escrever(arquivo_de(novo), json.dumps({**dados, 'nome': nome, 'gm': segredo}, ensure_ascii=False))
+        return {'id': novo}
+    if not isinstance(cid, str) or not ID_CAMP.match(cid) or not os.path.exists(arquivo_de(cid)):
+        raise ValueError('campanha não existe')
+    if acao == 'trocar':
+        trocar_camp(cid)
+        return {'ok': True}
+    if acao == 'renomear':
+        nome = nome_valido(corpo.get('nome'))
+        with trava:
+            if cid == ativa():
+                estado['nome'] = nome; sujo = True
+                return {'ok': True}
+        dados = ler_camp(cid); dados['nome'] = nome
+        escrever(arquivo_de(cid), json.dumps(dados, ensure_ascii=False))
+        return {'ok': True}
+    if acao == 'duplicar':
+        with trava:
+            dados = json.loads(json.dumps(estado)) if cid == ativa() else None
+        dados = dados or ler_camp(cid)
+        nome = (dados.get('nome') or cid)[:50] + ' (cópia)'
+        novo = novo_id(nome)
+        escrever(arquivo_de(novo), json.dumps({**dados, 'nome': nome}, ensure_ascii=False))
+        return {'id': novo}
+    if acao == 'apagar':
+        if cid == ativa():
+            raise ValueError('abra outra campanha antes de apagar esta')
+        os.remove(arquivo_de(cid))   # ponytail: as imagens em uploads/ ficam (outras campanhas podem usar)
+        return {'ok': True}
+    raise ValueError('ação desconhecida')
 
 
 # ---------------------------------------------------------------- dados
@@ -132,6 +283,12 @@ def rolar_com_rotulo(texto):
 
 # ---------------------------------------------------------------- objetos
 
+def e_dono(obj, nome):
+    """O jogador é dono: o nome dele está em owner, ou owner tem '*' (todos os jogadores)."""
+    dono = (obj or {}).get('owner') or []
+    return nome in dono or '*' in dono
+
+
 def visivel(obj, quem):
     papel, nome = quem
     if obj is None or (papel != 'gm' and (obj.get('layer') == 'gm' or obj.get('type') == 'modelo')):
@@ -142,7 +299,7 @@ def visivel(obj, quem):
     if obj.get('type') in ('character', 'handout') and papel != 'gm':
         # fichas e handouts: o jogador vê se é dono ou se o mestre mostrou ('*' = todos)
         ver = obj.get('ver') if isinstance(obj.get('ver'), list) else []
-        return '*' in ver or nome in ver or nome in (obj.get('owner') or [])
+        return '*' in ver or nome in ver or e_dono(obj, nome)
     return True
 
 
@@ -165,7 +322,7 @@ def permitir(msg, quem, obj):
     if papel == 'gm':
         return
     op, props = msg['op'], msg.get('props') or {}
-    meu = obj is not None and nome in (obj.get('owner') or [])
+    meu = obj is not None and e_dono(obj, nome)
     if op == 'add' and msg.get('type') in DO_JOGADOR and obj is None:
         if props.get('owner') != [nome]:
             raise Proibido('a área ou luz tem que ser sua')
@@ -272,7 +429,7 @@ def valor(ch, k):
     try:
         if k.endswith('_mod') and k[:-4] in ATRIBUTOS:
             return (int(a.get(k[:-4]) or 10) - 10) // 2
-        if k == 'prof' and 'prof' not in a:
+        if k == 'prof' and a.get('prof') in (None, ''):   # vazio = automático pelo nível (o campo apagado na ficha)
             return 2 + (max(1, int(a.get('nivel') or 1)) - 1) // 4
         return int(a[k])
     except (KeyError, ValueError, TypeError):
@@ -376,7 +533,7 @@ def iniciativa(quem, tid, mod):
         mesa = dict(estado['objs'].get('mesa') or {})
     if not t or t.get('type') != 'token':
         raise ValueError('escolha um token para a iniciativa')
-    if quem[0] != 'gm' and quem[1] not in (t.get('owner') or []):
+    if quem[0] != 'gm' and not e_dono(t, quem[1]):
         raise Proibido('só rola iniciativa dos próprios tokens')
     if not re.fullmatch(r'[+-]?\s*\d{0,2}', mod or ''):
         raise ValueError('use /init +2')
@@ -455,6 +612,8 @@ class Mesa(SimpleHTTPRequestHandler):
         caminho = urlsplit(self.path).path
         if caminho == '/poll':
             return self.poll()
+        if caminho == '/campanha/baixar':
+            return self.baixar()
         partes = caminho.split('/')
         # não servir .git, campanha.json nem arquivos ocultos pelo túnel
         if any(p.startswith('.') for p in partes) or partes[-1].startswith('campanha'):
@@ -468,6 +627,9 @@ class Mesa(SimpleHTTPRequestHandler):
         sid = (parse_qs(urlsplit(self.path).query).get('c') or [''])[0]
         with trava:
             s = sessoes.get(sid)
+            if s and s[1] is None:   # a campanha trocou: esta tela só precisa recarregar
+                del sessoes[sid]
+                return self.responder(200, {'c': sid, 'msgs': [{'op': 'recarregar'}]})
             if s and s[1] == quem:
                 s[2] = time.time()
             else:   # sessão nova (ou o servidor reiniciou): começa com um snapshot
@@ -493,17 +655,35 @@ class Mesa(SimpleHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
             pass   # ponytail: o que estava nessa resposta se perde; a próxima op corrige
 
+    def baixar(self):
+        """Backup: o .json da campanha, sem o segredo do mestre."""
+        if self.quem() != MESTRE:
+            return self.responder(403, {'erro': 'só o mestre baixa campanhas'})
+        cid = (parse_qs(urlsplit(self.path).query).get('id') or [''])[0]
+        if not ID_CAMP.match(cid) or not os.path.exists(arquivo_de(cid)):
+            return self.responder(404, {'erro': 'campanha não existe'})
+        with trava:
+            dados = dict(estado) if cid == ativa() else None
+        dados = dados or ler_camp(cid)
+        corpo = json.dumps({k: v for k, v in dados.items() if k != 'gm'}, ensure_ascii=False).encode()
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Content-Disposition', f'attachment; filename="nothic-{cid}.json"')
+        self.send_header('Content-Length', str(len(corpo)))
+        self.end_headers()
+        self.wfile.write(corpo)
+
     def do_POST(self):
         n = int(self.headers.get('Content-Length') or 0)
         caminho, quem = urlsplit(self.path).path, self.quem()
-        if caminho not in ('/op', '/upload', '/chat', '/fx'):
+        if caminho not in ('/op', '/upload', '/chat', '/fx', '/campanha'):
             return self.send_error(404)
         if not quem:
             self.descartar(n)
             return self.responder(403, {'erro': 'sem identificação'})
         if caminho == '/upload':
             return self.upload(n, quem)
-        if not 0 < n <= MAX_CORPO:
+        if not 0 < n <= (MAX_IMAGEM if caminho == '/campanha' and quem == MESTRE else MAX_CORPO):   # backup importado pode ser grande
             return self.send_error(413)
         try:
             corpo = json.loads(self.rfile.read(n))
@@ -511,12 +691,16 @@ class Mesa(SimpleHTTPRequestHandler):
                 raise ValueError('JSON inválido')
             if caminho == '/op':
                 return self.responder(200, {'seq': aplicar(corpo, quem)})
+            if caminho == '/campanha':
+                return self.responder(200, campanha(quem, corpo))
             (chat if caminho == '/chat' else efeito)(quem, corpo)
             self.responder(200, {'ok': True})
         except Proibido as e:
             self.responder(403, {'erro': str(e)})
         except (ValueError, json.JSONDecodeError) as e:
             self.responder(400, {'erro': str(e)})
+        except OSError as e:
+            self.responder(500, {'erro': 'não deu para ler ou gravar o arquivo: ' + e.strerror})
 
     def upload(self, n, quem):
         if quem[0] != 'gm':
@@ -556,7 +740,8 @@ def limpar_sessoes():
             if agora - visto > VALIDADE:
                 del sessoes[sid]
                 clientes.pop(fila, None)
-                saiu.append(quem)
+                if quem:   # None: sessão da campanha anterior, não conta presença nesta
+                    saiu.append(quem)
     for papel, nome in saiu:
         presenca(nome, papel, -1)
 
@@ -595,7 +780,10 @@ def teste():
     import http.client
     global ARQUIVO
     teste_dados()
-    ARQUIVO = os.path.join(os.environ.get('TEMP', '/tmp'), 'nothic-teste.json')
+    global PASTA_CAMP
+    import tempfile
+    PASTA_CAMP = tempfile.mkdtemp(prefix='nothic-teste-')
+    ARQUIVO = os.path.join(PASTA_CAMP, 'campanha.json')
     estado['gm'] = 's3gr3d0'
     srv = servidor('127.0.0.1', 0)
     porta = srv.server_address[1]
@@ -773,6 +961,7 @@ def teste():
     assert post({'op': 'change', 'id': 'c1', 'props': {'attrs': 'x'}}) == 400
     assert post({'op': 'change', 'id': 'c1', 'props': {'owner': ['Bia']}}, ANA) == 403
     assert falar('/r 1d20+@{des_mod}+@{prof} furtividade', ANA, ficha='c1')[0] == 200
+    assert valor({'attrs': {'nivel': 5, 'prof': ''}}, 'prof') == 3, 'prof vazio = automático pelo nível'
     m = ultima(); assert m['roll']['expr'] == '1d20+3+3' and m['como'] == 'Brannoc' and m['text'] == 'furtividade', m
     assert falar('/r 1d20+@{for_mod}', ANA, ficha='c1')[0] == 200 and ultima()['roll']['expr'] == '1d20-1'
     assert falar('/r 1d20+@{sorte}', ANA, ficha='c1')[0] == 400
@@ -800,6 +989,40 @@ def teste():
         s[2] -= VALIDADE + 1
     limpar_sessoes()
     assert not sessoes and estado['objs']['pl-Ana']['online'] is False
+
+    # dono "Todos" ('*'): qualquer jogador vê, usa e muda a ficha, mas não troca o dono
+    assert post({'op': 'add', 'type': 'character', 'id': 'c9', 'props': {'name': 'Bandido', 'owner': ['*'], 'attrs': {'des': 12}}}) == 200
+    assert 'c9' in snapshot(BIA_) and post({'op': 'change', 'id': 'c9', 'props': {'attrs': {'pv': 3}}}, BIA) == 200
+    assert falar('/r 1d20+@{des_mod} esconder', BIA, ficha='c9')[0] == 200
+    assert post({'op': 'change', 'id': 'c9', 'props': {'owner': ['Bia']}}, BIA) == 403
+    assert post({'op': 'destroy', 'id': 'c9'}) == 200
+
+    # campanhas: criar, trocar (todos recarregam), renomear, duplicar, baixar, importar, apagar
+    camp = lambda corpo, q=GM: (lambda r: (r[0], json.loads(r[1])))(req('POST', '/campanha' + q, json.dumps(corpo)))
+    assert camp({'acao': 'listar'}, ANA)[0] == 403
+    st, d = camp({'acao': 'listar'}); assert st == 200 and d['ativa'] == 'campanha' and len(d['lista']) == 1, d
+    paginas_antes = d['lista'][0]['mapas']
+    st, d = camp({'acao': 'criar', 'nome': 'Maldição de Strahd'}); assert st == 200 and d['id'] == 'maldicao-de-strahd', d
+    assert camp({'acao': 'criar', 'nome': ''})[0] == 400
+    ana = conectar(ANA); evento(ana)
+    assert camp({'acao': 'trocar', 'id': 'maldicao-de-strahd'})[0] == 200
+    assert ana.proximo()['op'] == 'recarregar', 'quem estava na mesa recarrega'
+    assert not clientes and ativa() == 'maldicao-de-strahd' and estado['gm'] == 's3gr3d0' and not estado['objs']
+    assert conectar(GM).status == 200, 'o link do mestre continua valendo'
+    assert post({'op': 'add', 'type': 'page', 'id': 'p1', 'props': {'name': 'Castelo'}}) == 200
+    assert camp({'acao': 'apagar', 'id': 'maldicao-de-strahd'})[0] == 400, 'não apaga a aberta'
+    assert camp({'acao': 'renomear', 'id': 'campanha', 'nome': 'Velha'})[0] == 200 and ler_camp('campanha')['nome'] == 'Velha'
+    st, d = camp({'acao': 'duplicar', 'id': 'maldicao-de-strahd'}); assert st == 200, d
+    assert ler_camp(d['id'])['objs']['p1']['name'] == 'Castelo', 'a cópia leva o que ainda não foi gravado'
+    st, b = req('GET', '/campanha/baixar' + GM + '&id=campanha'); bkp = json.loads(b)
+    assert st == 200 and 'gm' not in bkp and len([o for o in bkp['objs'].values() if o['type'] == 'page']) == paginas_antes
+    assert req('GET', '/campanha/baixar' + ANA + '&id=campanha')[0] == 403
+    st, d = camp({'acao': 'importar', 'nome': 'Restaurada', 'dados': bkp}); assert st == 200 and ler_camp(d['id'])['gm'] == 's3gr3d0'
+    assert camp({'acao': 'importar', 'nome': 'X', 'dados': {'objs': 3}})[0] == 400
+    assert camp({'acao': 'apagar', 'id': d['id']})[0] == 200 and not os.path.exists(arquivo_de(d['id']))
+    assert camp({'acao': 'trocar', 'id': '../x'})[0] == 400
+    assert camp({'acao': 'trocar', 'id': 'campanha'})[0] == 200 and estado['nome'] == 'Velha' and ler_ativa() == 'campanha'
+    assert req('GET', '/campanha-ativa.txt')[0] == 404, 'arquivos de campanha não são servidos'
     srv.shutdown()
     print('ok: autoteste passou')
 
