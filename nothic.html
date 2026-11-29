@@ -108,10 +108,23 @@
   .pop label { display:flex; gap:6px; align-items:center; font-size:13px; }
   #menu { min-width:220px; max-height:calc(100vh - 16px); overflow:auto; }
   .tok .conds { position:absolute; bottom:100%; left:50%; transform:translateX(-50%); margin-bottom:2px; display:flex; flex-wrap:wrap; justify-content:center; gap:1px; width:max-content; max-width:6em; pointer-events:none; }
-  .tok .conds em, .marcas button { width:1.6em; height:1.6em; border-radius:50%; display:grid; place-items:center; font-style:normal; line-height:1; border:1px solid #000b; box-shadow:0 1px 2px #000a; }
-  .marcas { display:grid; grid-template-columns:repeat(5, 1fr); gap:4px; font-size:13px; }
-  .marcas button { width:auto; height:30px; border-radius:6px; padding:0; opacity:.35; filter:grayscale(.7); }
-  .marcas button.on { opacity:1; filter:none; outline:2px solid var(--gold); }
+  /* condições: ícone de traço na cor da família (--tom), igual ao Light Screen */
+  .cico { width:1em; height:1em; flex:none; fill:none; stroke:var(--tom, var(--dim)); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .tok .conds em { width:1.7em; height:1.7em; border-radius:50%; display:grid; place-items:center; background:#16141aee;
+    box-shadow:inset 0 0 0 1.5px var(--tom), 0 0 6px color-mix(in srgb, var(--tom) 45%, transparent), 0 1px 3px #000c; }
+  .tok .conds em .cico { width:62%; height:62%; stroke-width:2.4; }
+  .marcas { display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; }
+  .marcas button { display:flex; align-items:center; gap:6px; padding:5px 7px; font-size:12px; color:var(--dim); border-radius:7px; background:#1b1820; border-color:transparent; text-align:left; white-space:nowrap; }
+  .marcas button > * { pointer-events:none; }
+  .marcas button .cico { width:18px; height:18px; padding:3px; box-sizing:content-box; border-radius:5px; background:color-mix(in srgb, var(--tom) 12%, transparent); opacity:.6; }
+  .marcas button span { overflow:hidden; text-overflow:ellipsis; }
+  .marcas button:hover { color:var(--ink); border-color:color-mix(in srgb, var(--tom) 45%, transparent); }
+  .marcas button.on { color:var(--ink); background:color-mix(in srgb, var(--tom) 16%, #1b1820); border-color:color-mix(in srgb, var(--tom) 60%, transparent); }
+  .marcas button.on .cico { opacity:1; background:color-mix(in srgb, var(--tom) 22%, transparent); }
+  .cchip { display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:500; line-height:1; padding:4px 9px 4px 6px; border-radius:99px; color:var(--ink);
+    background:color-mix(in srgb, var(--tom) 14%, transparent); border:1px solid color-mix(in srgb, var(--tom) 40%, transparent); }
+  .cchip .cico { width:14px; height:14px; }
+  .cchip b { margin-left:2px; font-weight:400; color:var(--dim); }
   #magia { width:300px; }
   #magia .grade { display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; }
   #magia .grade button { padding:4px 6px; font-size:12px; }
@@ -320,7 +333,9 @@
   #janela .f-dir .linhas label { display:flex; justify-content:space-between; font-size:12px; padding:2px 0; }
   #janela .f-dir label.c { width:100%; } #janela .f-dir label.c input, #janela .f-dir select { width:100%; border-color:var(--line) !important; }
   #janela .chips { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:4px; font-size:12px; color:var(--dim); }
-  #janela .chip-c { font-size:11px; padding:1px 8px; border-radius:99px; background:var(--rubro); color:#fff; border:0; }
+  #janela .chip-c { padding:0; border:0; background:none; border-radius:99px; }
+  #janela .chip-c > * { pointer-events:none; }
+  #janela .chip-c:hover .cchip { border-color:var(--tom); } #janela .chip-c:hover b { color:var(--ink); }
   #janela .sobre-car { padding-top:6px; }
   #janela .sobre-car label.c input { width:100%; border-color:var(--line) !important; }
   #janela label.bloco { width:100%; }
@@ -410,7 +425,7 @@
   .eu-lista { display:flex; flex-direction:column; gap:6px; }
   .eu-lista > .passiva { display:flex; gap:10px; padding:4px 12px; font-size:13px; cursor:help; } .eu-lista > .passiva span:first-child { flex:1; } .eu-lista > .passiva span + span { color:var(--dim); font-size:12px; }
   .eu-lista > button { display:flex; gap:10px; align-items:center; height:38px; text-align:left; } .eu-lista > button span:first-child { flex:1; } .eu-lista > button span + span { color:var(--dim); }
-  .chips { display:flex; gap:6px; flex-wrap:wrap; } .chips span { font-size:12px; padding:3px 10px; border-radius:99px; border:1px solid var(--line); }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; } .chips > span:not(.cchip) { font-size:12px; padding:3px 10px; border-radius:99px; border:1px solid var(--line); }
   #eu .vazio { color:var(--dim); font-size:13px; }
   .eu-abas { display:flex; margin:-4px -16px 0; padding:0 8px; border-bottom:1px solid var(--line); flex:none; }
   .eu-abas button { flex:1; height:40px; border:0; border-bottom:2px solid transparent; border-radius:0; background:none; color:var(--dim); }
@@ -924,7 +939,7 @@ function render() {
     cbox.style.fontSize = Math.max(8, Math.min(14, r * .22)) + 'px';
     if (cbox.dataset.sig !== conds.join()) {
       cbox.dataset.sig = conds.join(); cbox.innerHTML = '';
-      for (const c of conds) { const m = el('em', '', (MARCAS[c] || ['#888', '?'])[1]); m.style.background = (MARCAS[c] || ['#888'])[0]; cbox.appendChild(m); }
+      for (const c of conds) { const m = el('em'); m.innerHTML = condSvg(c); m.style.setProperty('--tom', condTom(c)); cbox.appendChild(m); }
     }
     e.title = [TAGS[tagDe(t)], t.layer === 'gm' ? 'Escondido dos jogadores' : '', barra.hidden ? '' : `PV ${v.pv ?? '?'}/${pvmax}`, conds.join(', ')].filter(Boolean).join(' · ');
   }
@@ -1885,8 +1900,9 @@ function menuToken(id, parte, e) {                   // parte: 'config' (iniciat
   if (parte === 'cond') {
     const marcas = el('div', 'marcas'), atuais = condDe(t);
     for (const c of CONDICOES) {
-      const b = el('button', atuais.includes(c) ? 'on' : '', MARCAS[c][1]);
-      b.type = 'button'; b.title = c; b.dataset.cond = c; b.style.background = MARCAS[c][0]; marcas.appendChild(b);
+      const b = el('button', atuais.includes(c) ? 'on' : '');
+      b.innerHTML = condSvg(c) + `<span>${c}</span>`; b.setAttribute('aria-pressed', atuais.includes(c));
+      b.type = 'button'; b.title = c; b.dataset.cond = c; b.style.setProperty('--tom', condTom(c)); marcas.appendChild(b);
     }
     menu.appendChild(marcas);
   } else {
@@ -1935,9 +1951,10 @@ function menuToken(id, parte, e) {                   // parte: 'config' (iniciat
     if (c === 'page') { menu.hidden = true; moverToken(id, ev.target.value); }
   };
   menu.onclick = async ev => {
-    const c = ev.target.dataset.cond;
+    const cb = ev.target.closest('[data-cond]'), c = cb && cb.dataset.cond;
     if (c) {                                         // liga/desliga a condição; o menu fica aberto para marcar várias
-      const on = !ev.target.classList.toggle('on') ? condDe(objs[id]).filter(x => x !== c) : [...condDe(objs[id]), c];
+      cb.setAttribute('aria-pressed', cb.classList.toggle('on'));
+      const on = !cb.classList.contains('on') ? condDe(objs[id]).filter(x => x !== c) : [...condDe(objs[id]), c];
       return marcarCond(id, on);
     }
     const a = ev.target.dataset.a; if (!a) return;
@@ -2423,10 +2440,29 @@ const d20De = a => ({ vant:'2d20kh1', desv:'2d20kl1' })[a.modo] || '1d20';
 const ABREV = { for:'FOR', des:'DES', con:'CON', int:'INT', sab:'SAB', car:'CAR' };
 const MOEDAS = [['pc', 'Cobre'], ['pp', 'Prata'], ['pe', 'Electro'], ['po', 'Ouro'], ['pl', 'Platina']];
 const XP_NIVEL = [0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000, 120000, 140000, 165000, 195000, 225000, 265000, 305000, 355000];
-const MARCAS = { Agarrado:['#a0522d', '✊'], Amedrontado:['#6a3d9a', '😱'], Atordoado:['#e0b030', '💫'], Caído:['#8a7a60', '⤵'],
-  Cego:['#333', '🙈'], Enfeitiçado:['#d0508a', '💗'], Envenenado:['#4c9a3a', '☠'], Exaustão:['#9a6a3a', '😩'], Incapacitado:['#b03030', '⛔'],
-  Inconsciente:['#2a3a6a', '💤'], Invisível:['#9ab0c8', '👻'], Paralisado:['#d0c030', '⚡'], Petrificado:['#7a7a7a', '🗿'],
-  Restringido:['#5a4a3a', '⛓'], Surdo:['#5a7a9a', '🙉'] };
+// condições: mesmo ícone e cor por família do Light Screen (sentidos, mente, corpo, fora de combate, veneno, exaustão)
+const TONS = { sentido:'#7fa8d8', mente:'#c98ad6', corpo:'#d9a05b', fora:'#d97a6c', veneno:'#8fbf6a', exaustao:'#b5a58a' };
+const MARCAS = {
+  Agarrado:['corpo', '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4.5a1.5 1.5 0 0 1 3 0V12M14 11.5V6a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7h-.5a6 6 0 0 1-4.6-2.2L3.5 15a1.6 1.6 0 0 1 2.4-2L8 15"/>'],
+  Amedrontado:['mente', '<path d="M6 21V10a6 6 0 0 1 12 0v11l-2-2-2 2-2-2-2 2-2-2z"/><path d="M9.5 10h.01M14.5 10h.01M10.5 14h3"/>'],
+  Atordoado:['fora', '<path d="M12 4l1.6 3.4 3.7.5-2.7 2.6.7 3.7L12 12.4l-3.3 1.8.7-3.7-2.7-2.6 3.7-.5z"/><path d="M4 18c2.5 2.5 13.5 2.5 16 0"/>'],
+  Caído:['corpo', '<circle cx="5" cy="14" r="2"/><path d="M8 15h7l3-3M8 15h12"/><path d="M3 20h18"/>'],
+  Cego:['sentido', '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/>'],
+  Enfeitiçado:['mente', '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>'],
+  Envenenado:['veneno', '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/>'],
+  Exaustão:['exaustao', '<path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9"/>'],
+  Incapacitado:['fora', '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>'],
+  Inconsciente:['fora', '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/><path d="M15 3h4l-4 4h4"/>'],
+  Invisível:['sentido', '<path d="M6 21V10a6 6 0 0 1 12 0v11" stroke-dasharray="2.5 2.5"/><path d="M9.5 10h.01M14.5 10h.01"/>'],
+  Paralisado:['fora', '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'],
+  Petrificado:['fora', '<path d="M3 19 8 7l4 5 3-4 6 11z"/><path d="M8 7l2 7M15 8l-1 6"/>'],
+  Restringido:['corpo', '<rect x="3" y="9" width="8" height="6" rx="3"/><rect x="13" y="9" width="8" height="6" rx="3"/><path d="M9 12h6"/>'],
+  Surdo:['sentido', '<path d="M4 9h3l5-4v14l-5-4H4z"/><path d="M16 9l5 6M21 9l-5 6"/>'] };
+const condTom = c => TONS[(MARCAS[c] || [])[0]] || '#888';
+const condSvg = c => `<svg class="cico" viewBox="0 0 24 24" aria-hidden="true">${(MARCAS[c] || [, '<path d="M9 9a3 3 0 1 1 3 3v2M12 18h.01"/>'])[1]}</svg>`;
+// etiqueta de condição (só nomes conhecidos viram HTML; o resto aparece como "?")
+const condChip = (c, extra = '') => { const ok = CONDICOES.includes(c);
+  return `<span class="cchip" style="--tom:${condTom(c)}">${ok ? condSvg(c) + c : '?'}${extra}</span>`; };
 // condições de um token: as da ficha ligada (se eu vejo a ficha), senão as do próprio token (a cópia que todos veem)
 const condDe = t => ((objs[t.ficha] || {}).attrs || {}).condicoes || t.cond || [];
 function marcarCond(tid, lista) {                    // grava no token e, se tiver, na ficha: as duas ficam iguais
@@ -2917,7 +2953,7 @@ function preencher() {
     const sig = JSON.stringify(a.condicoes || []);
     if (cond.dataset.sig !== sig) {
       cond.dataset.sig = sig;
-      cond.innerHTML = (a.condicoes || []).length ? a.condicoes.map(c => `<button class="chip-c" data-acao="-cond" data-c="${CONDICOES.includes(c) ? c : ''}" title="Tirar">${CONDICOES.includes(c) ? c : '?'} ×</button>`).join('') : 'Nenhuma';
+      cond.innerHTML = (a.condicoes || []).length ? a.condicoes.map(c => `<button class="chip-c" data-acao="-cond" data-c="${CONDICOES.includes(c) ? c : ''}" title="Tirar">${condChip(c, '<b aria-hidden="true">×</b>')}</button>`).join('') : 'Nenhuma';
     }
   }
   const sbv = j.querySelector('[data-sbview]');
@@ -3533,7 +3569,7 @@ function renderEu() {
   const dano = botao('Dano', () => pvMuda('dano')); dano.style.color = '#f0a08c';
   const cura = botao('Cura', () => pvMuda('cura')); cura.style.color = '#8fe09b';
   duas.append(dano, cura); pvBox.append(linha, barra, duas);
-  const conds = el('div', 'chips'); for (const cd of a.condicoes || []) conds.appendChild(el('span', '', cd));
+  const conds = el('div', 'chips'); conds.innerHTML = (a.condicoes || []).map(cd => condChip(cd)).join('');
   if (layoutAtual === 'imersivo') { duas.remove(); box.append(topo, pvBox); if ((a.condicoes || []).length) box.appendChild(conds); return; }
   // Completo: abas Personagem e Iniciativa embaixo do nome
   const abas = el('nav', 'eu-abas'); abas.setAttribute('aria-label', 'Painel do personagem');

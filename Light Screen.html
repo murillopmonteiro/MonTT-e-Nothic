@@ -108,9 +108,32 @@ tr.hit td{background:linear-gradient(90deg,rgba(208,166,90,.22),rgba(208,166,90,
 tr.hit td:first-child{box-shadow:inset 3px 0 var(--accent);color:var(--accent)}
 tr.hit{animation:hitpulse .5s var(--ease)}
 @keyframes hitpulse{from{opacity:.4}to{opacity:1}}
-.nest{margin:.6em 0 0;padding:2px 0 2px 11px;border-left:2px solid var(--line2);color:var(--muted);font-size:14px}
-.nest h4{margin:.2em 0;color:var(--faint);font-size:13px}
+/* conditions: each family has a tone; the card wears it as a soft glow, an icon badge and bullet marks */
+:root{--t-sense:#7fa8d8; --t-mind:#c98ad6; --t-move:#d9a05b; --t-down:#d97a6c; --t-poison:#8fbf6a; --t-exh:#b5a58a}
+.card.cond{--tone-soft:color-mix(in srgb,var(--tone) 13%,transparent);--tone-line:color-mix(in srgb,var(--tone) 34%,transparent);
+  background:radial-gradient(380px 140px at 0% 0%,var(--tone-soft),transparent 70%),var(--panel);border-top:2px solid var(--tone-line)}
+.card.cond>summary{gap:10px}
+.cicon{flex:none;width:30px;height:30px;padding:6px;border-radius:9px;fill:none;stroke:var(--tone);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+  background:var(--tone-soft,color-mix(in srgb,var(--tone) 13%,transparent));box-shadow:inset 0 0 0 1px var(--tone-line,color-mix(in srgb,var(--tone) 34%,transparent))}
+.card.cond .body ul{list-style:none;padding:0;margin:.2em 0}
+.card.cond .body li{position:relative;padding:5px 0 5px 16px;border-bottom:1px solid var(--line)}
+.card.cond .body li:last-child{border-bottom:0}
+.card.cond .body li::before{content:"";position:absolute;left:2px;top:.95em;width:6px;height:6px;border-radius:2px;transform:rotate(45deg);background:var(--tone);opacity:.75}
+.kw{white-space:nowrap;font-weight:600;border-radius:5px;padding:0 4px;margin:0 -1px}
+.kw.adv{color:#9fd3a6;background:rgba(134,190,145,.12)}
+.kw.dis{color:#eb9a8c;background:rgba(217,122,108,.13)}
+.kw.fail{color:#f0b07a;background:rgba(217,140,80,.13)}
+.kw.crit{color:#f2c86e;background:rgba(208,166,90,.16)}
+.nest{margin:.7em 0 0;padding:8px 10px 4px;border-radius:10px;background:color-mix(in srgb,var(--tone) 6%,transparent);border:1px solid color-mix(in srgb,var(--tone) 22%,transparent);color:var(--muted);font-size:14px}
+.nest h4{display:flex;align-items:center;gap:7px;margin:0 0 2px;color:var(--tone);font-size:13px;letter-spacing:.03em}
+.nest h4 .cicon{width:22px;height:22px;padding:4px;border-radius:6px}
 .nest ul{margin:0}
+.nest li::before{background:var(--tone)}
+.card.cond table td:first-child{width:1%}
+.card.cond table tbody td:first-child{color:var(--tone);font-weight:600}
+.card.cond table tbody tr td:first-child::before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:var(--tone);opacity:.35}
+.card.cond table tbody tr:nth-child(n+4) td:first-child::before{opacity:.65}
+.card.cond table tbody tr:last-child td{color:#eb9a8c}
 .rollable th:last-child{position:relative;padding-right:34px}
 .sizebtn{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:26px;height:24px;background:transparent;border:1px solid var(--line2);border-radius:7px;cursor:pointer;color:var(--faint);font-size:13px;line-height:1}
 .sizebtn:hover{background:var(--panel3);color:var(--text)}
@@ -230,40 +253,40 @@ const {R, S, list, rnd, range, rollExpr, subOf, subDie, TREASURE, COINS, CRS, av
 // Conditions as data (also the source for a future Roll20 macro).
 // `includes` = other conditions this one imposes; their rules are shown nested below.
 const CONDITIONS = [
- {id:"blinded", name:{pt:"Cego",en:"Blinded"}, rules:{
+ {id:"blinded", tone:"sense", icon:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/>', name:{pt:"Cego",en:"Blinded"}, rules:{
   pt:["Uma criatura cega falha automaticamente em qualquer teste de habilidade que requeira o uso da visão.",
       "Jogadas de ataque contra a criatura possuem vantagem, e os ataques da criatura sofrem desvantagem."],
   en:["A blinded creature can't see and automatically fails any ability check that requires sight.",
       "Attack rolls against the creature have advantage, and the creature's attack rolls have disadvantage."]}},
- {id:"charmed", name:{pt:"Enfeitiçado",en:"Charmed"}, rules:{
+ {id:"charmed", tone:"mind", icon:'<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>', name:{pt:"Enfeitiçado",en:"Charmed"}, rules:{
   pt:["Uma criatura enfeitiçada não pode atacar quem a enfeitiçou ou tê-lo como alvo de habilidades ou efeitos mágicos nocivos.",
       "Quem a enfeitiçou possui vantagem em testes de habilidade feitos para interagir socialmente com a criatura."],
   en:["A charmed creature can't attack the charmer or target the charmer with harmful abilities or magical effects.",
       "The charmer has advantage on any ability check to interact socially with the creature."]}},
- {id:"deafened", name:{pt:"Surdo",en:"Deafened"}, rules:{
+ {id:"deafened", tone:"sense", icon:'<path d="M4 9h3l5-4v14l-5-4H4z"/><path d="M16 9l5 6M21 9l-5 6"/>', name:{pt:"Surdo",en:"Deafened"}, rules:{
   pt:["Uma criatura surda falha automaticamente em qualquer teste de habilidade que requeira o uso da audição."],
   en:["A deafened creature can't hear and automatically fails any ability check that requires hearing."]}},
- {id:"frightened", name:{pt:"Amedrontado",en:"Frightened"}, rules:{
+ {id:"frightened", tone:"mind", icon:'<path d="M6 21V10a6 6 0 0 1 12 0v11l-2-2-2 2-2-2-2 2-2-2z"/><path d="M9.5 10h.01M14.5 10h.01M10.5 14h3"/>', name:{pt:"Amedrontado",en:"Frightened"}, rules:{
   pt:["Uma criatura amedrontada sofre desvantagem em testes de habilidade e jogadas de ataque enquanto a fonte do seu medo estiver em sua linha de visão.",
       "A criatura não pode se mover voluntariamente para uma posição que a faça terminar o turno mais próxima da sua fonte de medo do que sua posição inicial."],
   en:["A frightened creature has disadvantage on ability checks and attack rolls while the source of its fear is within line of sight.",
       "The creature can't willingly move closer to the source of its fear."]}},
- {id:"grappled", name:{pt:"Agarrado",en:"Grappled"}, rules:{
+ {id:"grappled", tone:"move", icon:'<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4.5a1.5 1.5 0 0 1 3 0V12M14 11.5V6a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7h-.5a6 6 0 0 1-4.6-2.2L3.5 15a1.6 1.6 0 0 1 2.4-2L8 15"/>', name:{pt:"Agarrado",en:"Grappled"}, rules:{
   pt:["O deslocamento de uma criatura agarrada se torna 0, e ela não pode se beneficiar de qualquer bônus em seu deslocamento.",
       "A condição encerra caso a criatura que a agarrou fique incapacitada (veja a condição).",
       "A condição se encerra se um efeito, como o causado pela magia <i>onda trovejante</i>, remover a criatura agarrada do alcance da criatura que a agarrou ou do efeito que causa a condição."],
   en:["A grappled creature's speed becomes 0, and it can't benefit from any bonus to its speed.",
       "The condition ends if the grappler is incapacitated (see the condition).",
       "The condition also ends if an effect removes the grappled creature from the reach of the grappler or grappling effect, such as when a creature is hurled away by the <i>thunderwave</i> spell."]}},
- {id:"incapacitated", name:{pt:"Incapacitado",en:"Incapacitated"}, rules:{
+ {id:"incapacitated", tone:"down", icon:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>', name:{pt:"Incapacitado",en:"Incapacitated"}, rules:{
   pt:["Uma criatura incapacitada não pode realizar ações ou reações."],
   en:["An incapacitated creature can't take actions or reactions."]}},
- {id:"invisible", name:{pt:"Invisível",en:"Invisible"}, rules:{
+ {id:"invisible", tone:"sense", icon:'<path d="M6 21V10a6 6 0 0 1 12 0v11" stroke-dasharray="2.5 2.5"/><path d="M9.5 10h.01M14.5 10h.01"/>', name:{pt:"Invisível",en:"Invisible"}, rules:{
   pt:["Uma criatura invisível é impossível de ser vista sem a ajuda de magia ou sentidos especiais. Para o propósito de se esconder, a criatura é considerada em área de escuridão densa. A localização da criatura pode ser detectada por qualquer barulho que ela faça ou rastros que ela deixe.",
       "Jogadas de ataque contra a criatura sofrem desvantagem, e os ataques da criatura possuem vantagem."],
   en:["An invisible creature is impossible to see without the aid of magic or a special sense. For the purpose of hiding, the creature is heavily obscured. Its location can be detected by any noise it makes or any tracks it leaves.",
       "Attack rolls against the creature have disadvantage, and the creature's attack rolls have advantage."]}},
- {id:"paralyzed", name:{pt:"Paralisado",en:"Paralyzed"}, includes:["incapacitated"], rules:{
+ {id:"paralyzed", tone:"down", icon:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', name:{pt:"Paralisado",en:"Paralyzed"}, includes:["incapacitated"], rules:{
   pt:["Uma criatura paralisada está incapacitada (veja a condição). Ela não pode se mover ou falar.",
       "A criatura falha automaticamente em testes de resistência de Força e Destreza.",
       "Jogadas de ataque contra a criatura possuem vantagem.",
@@ -272,7 +295,7 @@ const CONDITIONS = [
       "The creature automatically fails Strength and Dexterity saving throws.",
       "Attack rolls against the creature have advantage.",
       "Any attack that hits the creature is a critical hit if the attacker is within 5 feet of the creature."]}},
- {id:"petrified", name:{pt:"Petrificado",en:"Petrified"}, includes:["incapacitated"], rules:{
+ {id:"petrified", tone:"down", icon:'<path d="M3 19 8 7l4 5 3-4 6 11z"/><path d="M8 7l2 7M15 8l-1 6"/>', name:{pt:"Petrificado",en:"Petrified"}, includes:["incapacitated"], rules:{
   pt:["Uma criatura petrificada está transformada, juntamente com todos os objetos não-mágicos que estiver vestindo ou carregando, em uma substância sólida e inanimada (geralmente pedra). Seu peso é multiplicado por dez, e ela para de envelhecer.",
       "A criatura está incapacitada (veja a condição), não pode se mover ou falar, e não tem ciência de seus arredores.",
       "Jogadas de ataque contra a criatura possuem vantagem.",
@@ -285,31 +308,31 @@ const CONDITIONS = [
       "The creature automatically fails Strength and Dexterity saving throws.",
       "The creature has resistance to all damage.",
       "The creature is immune to poison and disease, although a poison or disease already in its system is suspended, not neutralized."]}},
- {id:"poisoned", name:{pt:"Envenenado",en:"Poisoned"}, rules:{
+ {id:"poisoned", tone:"poison", icon:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/>', name:{pt:"Envenenado",en:"Poisoned"}, rules:{
   pt:["Uma criatura envenenada sofre desvantagem em jogadas de ataque e testes de habilidade."],
   en:["A poisoned creature has disadvantage on attack rolls and ability checks."]}},
- {id:"prone", name:{pt:"Caído",en:"Prone"}, rules:{
+ {id:"prone", tone:"move", icon:'<circle cx="5" cy="14" r="2"/><path d="M8 15h7l3-3M8 15h12"/><path d="M3 20h18"/>', name:{pt:"Caído",en:"Prone"}, rules:{
   pt:["A única opção de movimento que uma criatura caída tem é rastejar, a menos que ela se levante, encerrando assim a condição.",
       "A criatura sofre desvantagem nas jogadas de ataque.",
       "Uma jogada de ataque contra a criatura possui vantagem se o atacante estiver a 1,5 metro dela. De qualquer outra forma a jogada sofre desvantagem."],
   en:["A prone creature's only movement option is to crawl, unless it stands up and thereby ends the condition.",
       "The creature has disadvantage on attack rolls.",
       "An attack roll against the creature has advantage if the attacker is within 5 feet of the creature. Otherwise, the attack roll has disadvantage."]}},
- {id:"restrained", name:{pt:"Impedido",en:"Restrained"}, rules:{
+ {id:"restrained", tone:"move", icon:'<rect x="3" y="9" width="8" height="6" rx="3"/><rect x="13" y="9" width="8" height="6" rx="3"/><path d="M9 12h6"/>', name:{pt:"Impedido",en:"Restrained"}, rules:{
   pt:["O deslocamento de uma criatura impedida se torna 0, e ela não pode se beneficiar de qualquer bônus em seu deslocamento.",
       "Jogadas de ataque contra a criatura possuem vantagem, e os ataques da criatura sofrem desvantagem.",
       "A criatura sofre desvantagem em testes de resistência de Destreza."],
   en:["A restrained creature's speed becomes 0, and it can't benefit from any bonus to its speed.",
       "Attack rolls against the creature have advantage, and the creature's attack rolls have disadvantage.",
       "The creature has disadvantage on Dexterity saving throws."]}},
- {id:"stunned", name:{pt:"Atordoado",en:"Stunned"}, includes:["incapacitated"], rules:{
+ {id:"stunned", tone:"down", icon:'<path d="M12 4l1.6 3.4 3.7.5-2.7 2.6.7 3.7L12 12.4l-3.3 1.8.7-3.7-2.7-2.6 3.7-.5z"/><path d="M4 18c2.5 2.5 13.5 2.5 16 0"/>', name:{pt:"Atordoado",en:"Stunned"}, includes:["incapacitated"], rules:{
   pt:["Uma criatura atordoada está incapacitada (veja a condição). Ela não pode se mover e somente pode falar hesitantemente.",
       "A criatura falha automaticamente em testes de resistência de Força ou Destreza.",
       "Jogadas de ataque contra a criatura possuem vantagem."],
   en:["A stunned creature is incapacitated (see the condition), can't move, and can speak only falteringly.",
       "The creature automatically fails Strength and Dexterity saving throws.",
       "Attack rolls against the creature have advantage."]}},
- {id:"unconscious", name:{pt:"Inconsciente",en:"Unconscious"}, includes:["incapacitated","prone"], rules:{
+ {id:"unconscious", tone:"down", icon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/><path d="M15 3h4l-4 4h4"/>', name:{pt:"Inconsciente",en:"Unconscious"}, includes:["incapacitated","prone"], rules:{
   pt:["Uma criatura inconsciente está incapacitada (veja a condição). Ela não pode se mover ou falar e não tem ciência de seus arredores.",
       "A criatura larga tudo que estiver segurando e fica caída.",
       "A criatura falha automaticamente em testes de resistência de Força ou Destreza.",
@@ -323,11 +346,18 @@ const CONDITIONS = [
 ];
 
 const conditionPanels = () => {
-  const ul = a => `<ul>${a.map(x => `<li>${x}</li>`).join("")}</ul>`;
+  // Mechanical terms get a colored mark so the table can scan a card at a glance.
+  // (des)/(dis) first so "desvantagem" isn't caught as "vantagem".
+  const KW = [[/\b(desvantagem|disadvantage)\b/gi,"dis"], [/\b(vantagem|advantage)\b/gi,"adv"],
+    [/\b(falha(?:m)? automaticamente|automatically fails?)\b/gi,"fail"], [/\b(acerto crítico|critical hit)\b/gi,"crit"],
+    [/\b(resistência a todos os tipos de dano|resistance to all damage)\b/gi,"adv"]];
+  const mark = x => KW.reduce((t,[re,k]) => t.replace(re, m => `<span class="kw ${k}">${m}</span>`), x);
+  const ul = a => `<ul>${a.map(x => `<li>${mark(x)}</li>`).join("")}</ul>`;
+  const ico = c => `<svg class="cicon" viewBox="0 0 24 24" aria-hidden="true">${c.icon}</svg>`;
   const byId = Object.fromEntries(CONDITIONS.map(c => [c.id, c]));
-  const card = c => ({title:c.name, blocks:[{html:{
-    pt: ul(c.rules.pt) + (c.includes||[]).map(i => `<div class="nest"><h4>↳ ${byId[i].name.pt}</h4>${ul(byId[i].rules.pt)}</div>`).join(""),
-    en: ul(c.rules.en) + (c.includes||[]).map(i => `<div class="nest"><h4>↳ ${byId[i].name.en}</h4>${ul(byId[i].rules.en)}</div>`).join("")}}]});
+  const body = (c, l) => ul(c.rules[l]) + (c.includes||[]).map(i =>
+    `<div class="nest" style="--tone:var(--t-${byId[i].tone})"><h4>${ico(byId[i])}${byId[i].name[l]}</h4>${ul(byId[i].rules[l])}</div>`).join("");
+  const card = c => ({title:c.name, icon:ico(c), cls:"cond", tone:c.tone, blocks:[{html:{pt:body(c,"pt"), en:body(c,"en")}}]});
   const sorted = [...CONDITIONS].sort((a,b) => L(a.name).localeCompare(L(b.name), lang));
   return [
    {title:{pt:"Regras gerais",en:"General rules"}, blocks:[{html:{
@@ -338,7 +368,7 @@ const conditionPanels = () => {
         <p>A condition lasts until it is countered (the prone condition is countered by standing up, for example) or for a duration specified by the effect that imposed it.</p>
         <p>If multiple effects impose the same condition on a creature, each instance has its own duration, but the effects don't get worse. A creature either has a condition or doesn't.</p>`}}]},
    ...sorted.map(card),
-   {title:{pt:"Exaustão",en:"Exhaustion"}, blocks:[
+   {title:{pt:"Exaustão",en:"Exhaustion"}, cls:"cond", tone:"exh", icon:ico({icon:'<path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9"/>'}), blocks:[
     {html:{
      pt:`<p>Algumas habilidades especiais e perigos ambientais, como fome e exposição prolongada a temperaturas congelantes ou escaldantes, podem impor uma condição especial chamada exaustão. A exaustão é medida em seis níveis. Um efeito pode fazer com que uma criatura sofra um ou mais níveis de exaustão, como especificado na descrição do efeito.</p>`,
      en:`<p>Some special abilities and environmental hazards, such as starvation and the long-term effects of freezing or scorching temperatures, can lead to a special condition called exhaustion. Exhaustion is measured in six levels. An effect can give a creature one or more levels of exhaustion, as specified in the effect's description.</p>`}},
@@ -1438,9 +1468,10 @@ function render(){
   const panelsOf = x => typeof x.panels === "function" ? x.panels() : x.panels;
   SCREENS.forEach((s, si) => (s.subs ? s.subs.flatMap((sub,j) => panelsOf(sub).map(p => [p,j])) : panelsOf(s).map(p => [p])).forEach(([p,j]) => {
     const card = document.createElement("details");
-    card.className = "card" + (p.gen ? " gencard" : ""); card.open = true; card.dataset.screen = si;
+    card.className = "card" + (p.gen ? " gencard" : "") + (p.cls ? " " + p.cls : ""); card.open = true; card.dataset.screen = si;
+    if(p.tone) card.style.setProperty("--tone", `var(--t-${p.tone})`);
     if(j != null) card.dataset.sub = j;
-    card.innerHTML = `<summary>${esc(L(p.title))}${p.homebrew ? `<span class="hbtag">${L(UI.homebrew)}</span>` : ""}</summary><div class="body"></div>`;
+    card.innerHTML = `<summary>${p.icon ?? ""}${esc(L(p.title))}${p.homebrew ? `<span class="hbtag">${L(UI.homebrew)}</span>` : ""}</summary><div class="body"></div>`;
     const body = card.querySelector(".body");
     for(const b of p.blocks){
       if(b.html) body.insertAdjacentHTML("beforeend", L(b.html));
