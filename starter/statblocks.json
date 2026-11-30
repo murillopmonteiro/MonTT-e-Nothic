@@ -1,0 +1,1794 @@
+[
+ {
+  "name": "Kobold",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "foe",
+   "tamanho": "Pequeno",
+   "tipo": "dragão",
+   "tendencia": "neutro",
+   "apelido": "o kobold",
+   "ca": 14,
+   "dados_vida": "3d6",
+   "pv": 7,
+   "pvmax": 7,
+   "desloc": 30,
+   "nd": "1/8",
+   "prof": 2,
+   "lendarias_n": 3,
+   "for": 7,
+   "des": 15,
+   "con": 9,
+   "int": 8,
+   "sab": 7,
+   "car": 8,
+   "sentidos": "visão no escuro 60 ft",
+   "idiomas": "Comum, Dracônico",
+   "tracos": [
+    {
+     "n": "Táticas de Matilha",
+     "desc": "[MON] tem Vantagem numa jogada de ataque contra uma criatura se ao menos um aliado dele estiver a até 5 ft dela e esse aliado não estiver com a condição Incapacitado."
+    },
+    {
+     "n": "Sensibilidade à Luz Solar",
+     "desc": "Sob a luz do sol, [MON] tem Desvantagem em testes de atributo e jogadas de ataque."
+    }
+   ],
+   "sb_acoes": [
+    {
+     "n": "Adaga",
+     "desc": "_Jogada de Ataque Corpo a Corpo ou à Distância:_ [DES ATQ], alcance 5 ft ou distância 20/60 ft. _Acerto:_ [DES 1D4] de dano Perfurante."
+    }
+   ]
+  }
+ },
+ {
+  "name": "Goblin",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "foe",
+   "tamanho": "Pequeno",
+   "tipo": "fada",
+   "tendencia": "caótico e neutro",
+   "apelido": "o goblin",
+   "ca": 15,
+   "ca_tipo": "armadura de couro, escudo",
+   "dados_vida": "3d6",
+   "pv": 10,
+   "pvmax": 10,
+   "desloc": 30,
+   "nd": "1/4",
+   "prof": 2,
+   "lendarias_n": 3,
+   "for": 8,
+   "des": 15,
+   "con": 10,
+   "int": 10,
+   "sab": 8,
+   "car": 8,
+   "per_furtividade": 2,
+   "sentidos": "visão no escuro 60 ft",
+   "idiomas": "Comum, Goblin",
+   "sb_acoes": [
+    {
+     "n": "Cimitarra",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [DES ATQ], alcance 5 ft. _Acerto:_ [DES 1D6] de dano Cortante, mais [1D4] de dano Cortante se a jogada de ataque teve Vantagem."
+    },
+    {
+     "n": "Arco Curto",
+     "desc": "_Jogada de Ataque à Distância:_ [DES ATQ], distância 80/320 ft. _Acerto:_ [DES 1D6] de dano Perfurante, mais [1D4] de dano Perfurante se a jogada de ataque teve Vantagem."
+    }
+   ],
+   "bonus": [
+    {
+     "n": "Fuga Ágil",
+     "desc": "[MON] realiza a ação Desengajar ou Esconder."
+    }
+   ]
+  }
+ },
+ {
+  "name": "Worg",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "foe",
+   "tamanho": "Grande",
+   "tipo": "fada",
+   "tendencia": "neutro e mau",
+   "apelido": "o worg",
+   "ca": 13,
+   "dados_vida": "4d10",
+   "pv": 26,
+   "pvmax": 26,
+   "desloc": 50,
+   "nd": "1/2",
+   "prof": 2,
+   "lendarias_n": 3,
+   "for": 16,
+   "des": 13,
+   "con": 13,
+   "int": 7,
+   "sab": 11,
+   "car": 8,
+   "per_percepcao": 2,
+   "sentidos": "visão no escuro 60 ft",
+   "idiomas": "Goblin, Worg",
+   "sb_acoes": [
+    {
+     "n": "Mordida",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 5 ft. _Acerto:_ [FOR 1D8] de dano Perfurante, e a próxima jogada de ataque feita contra o alvo antes do início do próximo turno do worg tem Vantagem."
+    }
+   ]
+  }
+ },
+ {
+  "name": "Esqueleto",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "foe",
+   "tamanho": "Médio",
+   "tipo": "morto-vivo",
+   "tendencia": "leal e mau",
+   "apelido": "o esqueleto",
+   "ca": 14,
+   "dados_vida": "2d8",
+   "pv": 13,
+   "pvmax": 13,
+   "desloc": 30,
+   "nd": "1/4",
+   "prof": 2,
+   "lendarias_n": 3,
+   "for": 10,
+   "des": 16,
+   "con": 15,
+   "int": 6,
+   "sab": 8,
+   "car": 5,
+   "vulnerabilidades": "concussão",
+   "imunidades": "veneno",
+   "imun_condicoes": "exaustão, envenenado",
+   "sentidos": "visão no escuro 60 ft",
+   "idiomas": "entende Comum e mais um idioma, mas não fala",
+   "sb_acoes": [
+    {
+     "n": "Espada Curta",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [DES ATQ], alcance 5 ft. _Acerto:_ [DES 1D6] de dano Perfurante."
+    },
+    {
+     "n": "Arco Curto",
+     "desc": "_Jogada de Ataque à Distância:_ [DES ATQ], distância 80/320 ft. _Acerto:_ [DES 1D6] de dano Perfurante."
+    }
+   ]
+  }
+ },
+ {
+  "name": "Sombra",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "foe",
+   "tamanho": "Médio",
+   "tipo": "morto-vivo",
+   "tendencia": "caótico e mau",
+   "apelido": "a sombra",
+   "ca": 12,
+   "dados_vida": "5d8",
+   "pv": 27,
+   "pvmax": 27,
+   "desloc": 40,
+   "nd": "1/2",
+   "prof": 2,
+   "lendarias_n": 3,
+   "for": 6,
+   "des": 14,
+   "con": 13,
+   "int": 6,
+   "sab": 10,
+   "car": 8,
+   "per_furtividade": 2,
+   "vulnerabilidades": "radiante",
+   "resistencias": "ácido; frio; fogo; elétrico; trovejante",
+   "imunidades": "necrótico; veneno",
+   "imun_condicoes": "exaustão, amedrontado, agarrado, paralisado, petrificado, envenenado, caído, contido, inconsciente",
+   "sentidos": "visão no escuro 60 ft",
+   "tracos": [
+    {
+     "n": "Amorfa",
+     "desc": "[MON] pode se mover por um espaço estreito de até 2,5 cm sem gastar movimento extra."
+    },
+    {
+     "n": "Fraqueza à Luz Solar",
+     "desc": "Sob a luz do sol, [MON] tem Desvantagem em Testes de D20."
+    }
+   ],
+   "sb_acoes": [
+    {
+     "n": "Toque Drenante",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [DES ATQ], alcance 5 ft. _Acerto:_ [DES 1D6] de dano Necrótico, e o valor de Força do alvo diminui em 1d4. O alvo morre se isso reduzir o valor a 0. Se um Humanoide for morto por este ataque, uma Sombra se ergue do cadáver 1d4 horas depois."
+    }
+   ],
+   "bonus": [
+    {
+     "n": "Furtividade das Sombras",
+     "desc": "Enquanto estiver em Penumbra ou Escuridão, [MON] realiza a ação Esconder."
+    }
+   ]
+  }
+ },
+ {
+  "name": "Zumbi",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "foe",
+   "tamanho": "Médio",
+   "tipo": "morto-vivo",
+   "tendencia": "neutro e mau",
+   "apelido": "o zumbi",
+   "ca": 8,
+   "dados_vida": "2d8",
+   "pv": 15,
+   "pvmax": 15,
+   "desloc": 20,
+   "nd": "1/4",
+   "prof": 2,
+   "lendarias_n": 3,
+   "for": 13,
+   "des": 6,
+   "con": 16,
+   "int": 3,
+   "sab": 6,
+   "car": 5,
+   "res_sab": true,
+   "imunidades": "veneno",
+   "imun_condicoes": "exaustão, envenenado",
+   "sentidos": "visão no escuro 60 ft",
+   "idiomas": "entende Comum e mais um idioma, mas não fala",
+   "tracos": [
+    {
+     "n": "Fortitude Morta-Viva",
+     "desc": "Se um dano reduzir [MON] a 0 Pontos de Vida, ele faz uma salvaguarda de Constituição (CD 5 + o dano sofrido), a menos que o dano seja Radiante ou de um Acerto Crítico. Num sucesso, ele fica com 1 Ponto de Vida."
+    }
+   ],
+   "sb_acoes": [
+    {
+     "n": "Pancada",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 5 ft. _Acerto:_ [FOR 1D8] de dano de Concussão."
+    }
+   ]
+  }
+ },
+ {
+  "name": "Orc",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "foe",
+   "tamanho": "Médio",
+   "tipo": "humanoide",
+   "tendencia": "caótico e mau",
+   "apelido": "o orc",
+   "ca": 13,
+   "ca_tipo": "gibão de peles",
+   "dados_vida": "2d8",
+   "pv": 15,
+   "pvmax": 15,
+   "desloc": 30,
+   "nd": "1/2",
+   "prof": 2,
+   "lendarias_n": 3,
+   "for": 16,
+   "des": 12,
+   "con": 16,
+   "int": 7,
+   "sab": 11,
+   "car": 10,
+   "per_intimidacao": 1,
+   "sentidos": "visão no escuro 60 ft",
+   "idiomas": "Comum, Orc",
+   "tracos": [
+    {
+     "n": "Agressivo",
+     "desc": "Como ação bônus, [MON] pode se mover até o seu deslocamento em direção a uma criatura hostil que consiga ver."
+    }
+   ],
+   "sb_acoes": [
+    {
+     "n": "Machado Grande",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 5 ft. _Acerto:_ [FOR 1D12] de dano Cortante."
+    },
+    {
+     "n": "Azagaia",
+     "desc": "_Jogada de Ataque Corpo a Corpo ou à Distância:_ [FOR ATQ], alcance 5 ft ou distância 30/120 ft. _Acerto:_ [FOR 1D6] de dano Perfurante."
+    }
+   ]
+  }
+ },
+ {
+  "name": "Gnoll",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "foe",
+   "tamanho": "Médio",
+   "tipo": "corruptor",
+   "tendencia": "caótico e mau",
+   "apelido": "o gnoll",
+   "ca": 15,
+   "dados_vida": "6d8",
+   "pv": 27,
+   "pvmax": 27,
+   "desloc": 30,
+   "nd": "1/2",
+   "prof": 2,
+   "lendarias_n": 3,
+   "for": 14,
+   "des": 12,
+   "con": 11,
+   "int": 6,
+   "sab": 10,
+   "car": 7,
+   "sentidos": "visão no escuro 60 ft",
+   "idiomas": "Gnoll",
+   "sb_acoes": [
+    {
+     "n": "Dilacerar",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 5 ft. _Acerto:_ [FOR 1D6] de dano Perfurante."
+    },
+    {
+     "n": "Arco de Osso",
+     "desc": "_Jogada de Ataque à Distância:_ [DES ATQ], distância 150/600 ft. _Acerto:_ [DES 1D10] de dano Perfurante."
+    }
+   ],
+   "bonus": [
+    {
+     "n": "Fúria Assassina",
+     "desc": "Logo depois de causar dano a uma criatura que já esteja Sangrando, [MON] se move até metade do seu Deslocamento e faz um ataque de Dilacerar.",
+     "lim": 1
+    }
+   ]
+  }
+ },
+ {
+  "name": "Bugbear",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "foe",
+   "tamanho": "Médio",
+   "tipo": "fada",
+   "tendencia": "caótico e mau",
+   "apelido": "o bugbear",
+   "ca": 14,
+   "ca_tipo": "gibão de peles",
+   "dados_vida": "6d8",
+   "pv": 33,
+   "pvmax": 33,
+   "desloc": 30,
+   "nd": "1",
+   "prof": 2,
+   "lendarias_n": 3,
+   "for": 15,
+   "des": 14,
+   "con": 13,
+   "int": 8,
+   "sab": 11,
+   "car": 9,
+   "per_furtividade": 2,
+   "per_sobrevivencia": 1,
+   "sentidos": "visão no escuro 60 ft",
+   "idiomas": "Comum, Goblin",
+   "tracos": [
+    {
+     "n": "Sequestro",
+     "desc": "[MON] não gasta movimento extra para mover uma criatura que esteja agarrando."
+    }
+   ],
+   "sb_acoes": [
+    {
+     "n": "Agarrar",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 10 ft. _Acerto:_ [FOR 2D6] de dano de Concussão. Se o alvo for uma criatura Média ou menor, fica com a condição Agarrado (CD 12 para escapar)."
+    },
+    {
+     "n": "Martelo Leve",
+     "desc": "_Jogada de Ataque Corpo a Corpo ou à Distância:_ [FOR ATQ] (com Vantagem se o alvo estiver Agarrado pelo bugbear), alcance 10 ft ou distância 20/60 ft. _Acerto:_ [FOR 3D4] de dano de Concussão."
+    }
+   ]
+  }
+ },
+ {
+  "name": "Carniçal",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "foe",
+   "tamanho": "Médio",
+   "tipo": "morto-vivo",
+   "tendencia": "caótico e mau",
+   "apelido": "o carniçal",
+   "ca": 12,
+   "dados_vida": "5d8",
+   "pv": 22,
+   "pvmax": 22,
+   "desloc": 30,
+   "nd": "1",
+   "prof": 2,
+   "lendarias_n": 3,
+   "for": 13,
+   "des": 15,
+   "con": 10,
+   "int": 7,
+   "sab": 10,
+   "car": 6,
+   "imunidades": "veneno",
+   "imun_condicoes": "enfeitiçado, exaustão, envenenado",
+   "sentidos": "visão no escuro 60 ft",
+   "idiomas": "Comum",
+   "sb_acoes": [
+    {
+     "n": "Ataques Múltiplos",
+     "desc": "[MON] faz dois ataques de Mordida."
+    },
+    {
+     "n": "Mordida",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [DES ATQ], alcance 5 ft. _Acerto:_ [DES 1D6] de dano Perfurante mais [1D6] de dano Necrótico."
+    },
+    {
+     "n": "Garra",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [DES ATQ], alcance 5 ft. _Acerto:_ [DES 1D4] de dano Cortante. Se o alvo for uma criatura que não seja Morto-Vivo nem elfo, sofre o efeito a seguir. _Salvaguarda de Constituição:_ CD 10. _Falha:_ o alvo fica com a condição Paralisado até o fim do próximo turno dele."
+    }
+   ]
+  }
+ },
+ {
+  "name": "Cubo Gelatinoso",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "foe",
+   "tamanho": "Grande",
+   "tipo": "limo",
+   "tendencia": "sem tendência",
+   "apelido": "o cubo gelatinoso",
+   "ca": 6,
+   "dados_vida": "6d10",
+   "pv": 63,
+   "pvmax": 63,
+   "desloc": 15,
+   "nd": "2",
+   "prof": 2,
+   "lendarias_n": 3,
+   "for": 14,
+   "des": 3,
+   "con": 20,
+   "int": 1,
+   "sab": 6,
+   "car": 1,
+   "imunidades": "ácido",
+   "imun_condicoes": "cego, enfeitiçado, surdo, exaustão, amedrontado, caído",
+   "sentidos": "percepção às cegas 60 ft",
+   "tracos": [
+    {
+     "n": "Cubo de Gosma",
+     "desc": "[MON] preenche todo o seu espaço e é transparente. Outras criaturas podem entrar nesse espaço, mas quem fizer isso sofre o Engolfar do cubo e tem Desvantagem na salvaguarda. Criaturas dentro do cubo têm Cobertura Total, e ele comporta uma criatura Grande ou até quatro Médias ou Pequenas ao mesmo tempo. Com uma ação, uma criatura a até 5 ft do cubo pode puxar uma criatura ou objeto de dentro dele passando num teste de Força (Atletismo) CD 12; quem puxa sofre [3D6] de dano Ácido."
+    },
+    {
+     "n": "Transparente",
+     "desc": "Mesmo à vista, uma criatura precisa passar num teste de Sabedoria (Percepção) CD 15 para notar o cubo se não o viu se mover ou agir."
+    }
+   ],
+   "sb_acoes": [
+    {
+     "n": "Pseudópode",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 5 ft. _Acerto:_ [FOR 3D6] de dano Ácido."
+    },
+    {
+     "n": "Engolfar",
+     "desc": "[MON] se move até o seu Deslocamento sem provocar Ataques de Oportunidade. Ele pode atravessar o espaço de criaturas Grandes ou menores se tiver espaço dentro de si para contê-las (veja Cubo de Gosma). _Salvaguarda de Destreza:_ CD 12, cada criatura em cujo espaço o cubo entrar pela primeira vez neste movimento. _Falha:_ [3D6] de dano Ácido, e o alvo é engolfado. Um alvo engolfado está sufocando, não pode conjurar magias com componente Verbal, fica com a condição Contido e sofre [3D6] de dano Ácido no início de cada turno do cubo. Quando o cubo se move, o alvo engolfado vai junto. Ele pode tentar escapar usando uma ação para um teste de Força (Atletismo) CD 12; num sucesso, sai para o espaço desocupado mais próximo. _Sucesso:_ metade do dano, e o alvo vai para um espaço desocupado a até 5 ft do cubo. Se não houver espaço desocupado, o alvo falha na salvaguarda."
+    }
+   ]
+  }
+ },
+ {
+  "name": "Mímico",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "foe",
+   "tamanho": "Médio",
+   "tipo": "monstruosidade",
+   "tendencia": "neutro",
+   "apelido": "o mímico",
+   "ca": 12,
+   "dados_vida": "9d8",
+   "pv": 58,
+   "pvmax": 58,
+   "desloc": 20,
+   "nd": "2",
+   "prof": 2,
+   "lendarias_n": 3,
+   "for": 17,
+   "des": 12,
+   "con": 15,
+   "int": 5,
+   "sab": 13,
+   "car": 8,
+   "per_furtividade": 2,
+   "imunidades": "ácido",
+   "imun_condicoes": "caído",
+   "sentidos": "visão no escuro 60 ft",
+   "tracos": [
+    {
+     "n": "Adesivo (só na Forma de Objeto)",
+     "desc": "[MON] gruda em tudo que o toca. Uma criatura Enorme ou menor grudada nele fica com a condição Agarrado (CD 13 para escapar). Testes de atributo para escapar desse agarrão têm Desvantagem."
+    }
+   ],
+   "sb_acoes": [
+    {
+     "n": "Mordida",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ] (com Vantagem se o alvo estiver Agarrado pelo mímico), alcance 5 ft. _Acerto:_ [FOR 1D8] de dano Perfurante (ou [FOR 2D8] se o alvo estiver Agarrado pelo mímico) mais [1D8] de dano Ácido."
+    },
+    {
+     "n": "Pseudópode",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 5 ft. _Acerto:_ [FOR 1D8] de dano de Concussão mais [1D8] de dano Ácido. Se o alvo for uma criatura Grande ou menor, fica com a condição Agarrado (CD 13 para escapar). Testes de atributo para escapar desse agarrão têm Desvantagem."
+    }
+   ],
+   "bonus": [
+    {
+     "n": "Mudar de Forma",
+     "desc": "[MON] muda de forma para parecer um objeto Médio ou Pequeno, mantendo suas estatísticas, ou volta à sua verdadeira forma de bolha. Equipamento que estiver vestindo ou carregando não se transforma."
+    }
+   ]
+  }
+ },
+ {
+  "name": "Ogro",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "foe",
+   "tamanho": "Grande",
+   "tipo": "gigante",
+   "tendencia": "caótico e mau",
+   "apelido": "o ogro",
+   "ca": 11,
+   "dados_vida": "8d10",
+   "pv": 68,
+   "pvmax": 68,
+   "desloc": 40,
+   "nd": "2",
+   "prof": 2,
+   "lendarias_n": 3,
+   "for": 19,
+   "des": 8,
+   "con": 16,
+   "int": 5,
+   "sab": 7,
+   "car": 7,
+   "sentidos": "visão no escuro 60 ft",
+   "idiomas": "Comum, Gigante",
+   "sb_acoes": [
+    {
+     "n": "Clava Grande",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 5 ft. _Acerto:_ [FOR 2D8] de dano de Concussão."
+    },
+    {
+     "n": "Azagaia",
+     "desc": "_Jogada de Ataque Corpo a Corpo ou à Distância:_ [FOR ATQ], alcance 5 ft ou distância 30/120 ft. _Acerto:_ [FOR 2D6] de dano Perfurante."
+    }
+   ]
+  }
+ },
+ {
+  "name": "Owlbear",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "foe",
+   "tamanho": "Grande",
+   "tipo": "monstruosidade",
+   "tendencia": "sem tendência",
+   "apelido": "o owlbear",
+   "ca": 13,
+   "dados_vida": "7d10",
+   "pv": 59,
+   "pvmax": 59,
+   "desloc": 40,
+   "nd": "3",
+   "prof": 2,
+   "lendarias_n": 3,
+   "for": 20,
+   "des": 12,
+   "con": 17,
+   "int": 3,
+   "sab": 12,
+   "car": 7,
+   "escalada": 40,
+   "per_percepcao": 2,
+   "sentidos": "visão no escuro 60 ft",
+   "sb_acoes": [
+    {
+     "n": "Ataques Múltiplos",
+     "desc": "[MON] faz dois ataques de Dilacerar."
+    },
+    {
+     "n": "Dilacerar",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 5 ft. _Acerto:_ [FOR 2D8] de dano Cortante."
+    }
+   ]
+  }
+ },
+ {
+  "name": "Doppelganger",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "foe",
+   "tamanho": "Médio",
+   "tipo": "monstruosidade",
+   "tendencia": "neutro",
+   "apelido": "o doppelganger",
+   "ca": 14,
+   "dados_vida": "8d8",
+   "pv": 52,
+   "pvmax": 52,
+   "desloc": 30,
+   "nd": "3",
+   "prof": 2,
+   "lendarias_n": 3,
+   "for": 11,
+   "des": 18,
+   "con": 14,
+   "int": 11,
+   "sab": 12,
+   "car": 14,
+   "per_enganacao": 2,
+   "per_intuicao": 1,
+   "imun_condicoes": "enfeitiçado",
+   "sentidos": "visão no escuro 60 ft",
+   "idiomas": "Comum e mais três idiomas",
+   "sb_acoes": [
+    {
+     "n": "Ataques Múltiplos",
+     "desc": "[MON] faz dois ataques de Pancada e usa Semblante Perturbador, se disponível."
+    },
+    {
+     "n": "Pancada",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [DES ATQ] (com Vantagem na primeira rodada de cada combate), alcance 5 ft. _Acerto:_ [DES 2D6] de dano de Concussão."
+    },
+    {
+     "n": "Ler Pensamentos",
+     "desc": "[MON] conjura _Detectar Pensamentos_, sem componentes e usando Carisma como atributo de conjuração (CD 12 para resistir)."
+    },
+    {
+     "n": "Semblante Perturbador (Recarga 6)",
+     "desc": "_Salvaguarda de Sabedoria:_ CD 12, cada criatura numa Emanação de 15 ft a partir do doppelganger que consiga vê-lo. _Falha:_ o alvo fica com a condição Amedrontado e repete a salvaguarda no fim de cada turno dele, encerrando o efeito num sucesso. Depois de 1 minuto, ele passa automaticamente."
+    }
+   ],
+   "bonus": [
+    {
+     "n": "Mudar de Forma",
+     "desc": "[MON] muda de forma para um Humanoide Médio ou Pequeno, ou volta à sua verdadeira forma. Suas estatísticas, exceto o tamanho, são as mesmas em todas as formas. Equipamento que estiver vestindo ou carregando não se transforma."
+    }
+   ]
+  }
+ },
+ {
+  "name": "Aparição",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "foe",
+   "tamanho": "Médio",
+   "tipo": "morto-vivo",
+   "tendencia": "neutro e mau",
+   "apelido": "a aparição",
+   "ca": 13,
+   "dados_vida": "9d8",
+   "pv": 67,
+   "pvmax": 67,
+   "desloc": 5,
+   "nd": "5",
+   "prof": 3,
+   "lendarias_n": 3,
+   "for": 6,
+   "des": 16,
+   "con": 16,
+   "int": 12,
+   "sab": 14,
+   "car": 15,
+   "voo": 60,
+   "pairar": true,
+   "resistencias": "ácido; concussão; frio; fogo; perfurante; cortante",
+   "imunidades": "necrótico; veneno",
+   "imun_condicoes": "enfeitiçado, exaustão, agarrado, paralisado, petrificado, envenenado, caído, contido, inconsciente",
+   "sentidos": "visão no escuro 60 ft",
+   "idiomas": "Comum e mais dois idiomas",
+   "tracos": [
+    {
+     "n": "Movimento Incorpóreo",
+     "desc": "[MON] pode atravessar outras criaturas e objetos como se fossem Terreno Difícil. Ela sofre [1D10] de dano de Energia se terminar o turno dentro de um objeto."
+    },
+    {
+     "n": "Sensibilidade à Luz Solar",
+     "desc": "Sob a luz do sol, [MON] tem Desvantagem em testes de atributo e jogadas de ataque."
+    }
+   ],
+   "sb_acoes": [
+    {
+     "n": "Drenar Vida",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [DES ATQ], alcance 5 ft. _Acerto:_ [DES 4D8] de dano Necrótico. Se o alvo for uma criatura, seus Pontos de Vida máximos diminuem numa quantidade igual ao dano sofrido."
+    },
+    {
+     "n": "Criar Espectro",
+     "desc": "[MON] escolhe um cadáver Humanoide a até 10 ft dela, morto há no máximo 1 minuto. O espírito do alvo se ergue como um Espectro no espaço do cadáver ou no espaço desocupado mais próximo, sob o controle da aparição. Ela pode controlar no máximo sete espectros ao mesmo tempo."
+    }
+   ]
+  }
+ },
+ {
+  "name": "Hidra",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "foe",
+   "tamanho": "Enorme",
+   "tipo": "monstruosidade",
+   "tendencia": "sem tendência",
+   "apelido": "a hidra",
+   "ca": 15,
+   "dados_vida": "16d12",
+   "pv": 184,
+   "pvmax": 184,
+   "desloc": 40,
+   "nd": "8",
+   "prof": 3,
+   "lendarias_n": 3,
+   "for": 20,
+   "des": 12,
+   "con": 20,
+   "int": 2,
+   "sab": 10,
+   "car": 7,
+   "natacao": 40,
+   "per_percepcao": 2,
+   "imun_condicoes": "cego, enfeitiçado, surdo, amedrontado, atordoado, inconsciente",
+   "sentidos": "visão no escuro 60 ft",
+   "tracos": [
+    {
+     "n": "Prender a Respiração",
+     "desc": "[MON] pode prender a respiração por 1 hora."
+    },
+    {
+     "n": "Múltiplas Cabeças",
+     "desc": "[MON] tem cinco cabeças. Sempre que sofrer 25 ou mais de dano num único turno, uma das cabeças morre. A hidra morre se todas as cabeças morrerem. No fim de cada turno dela, se tiver ao menos uma cabeça viva, crescem duas cabeças para cada cabeça que morreu desde o último turno, a menos que tenha sofrido dano de Fogo desde o último turno. A hidra recupera 20 Pontos de Vida quando ganha cabeças novas."
+    },
+    {
+     "n": "Cabeças Reativas",
+     "desc": "Para cada cabeça além da primeira, [MON] ganha uma Reação extra que só pode ser usada em Ataques de Oportunidade."
+    }
+   ],
+   "sb_acoes": [
+    {
+     "n": "Ataques Múltiplos",
+     "desc": "[MON] faz tantos ataques de Mordida quanto o número de cabeças."
+    },
+    {
+     "n": "Mordida",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 10 ft. _Acerto:_ [FOR 1D10] de dano Perfurante."
+    }
+   ]
+  }
+ },
+ {
+  "name": "Vampiro",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "foe",
+   "tamanho": "Médio",
+   "tipo": "morto-vivo",
+   "tendencia": "leal e mau",
+   "apelido": "o vampiro",
+   "ca": 16,
+   "dados_vida": "23d8",
+   "pv": 195,
+   "pvmax": 195,
+   "desloc": 40,
+   "nd": "13",
+   "prof": 5,
+   "lendarias_n": 3,
+   "for": 18,
+   "des": 18,
+   "con": 18,
+   "int": 17,
+   "sab": 15,
+   "car": 18,
+   "escalada": 40,
+   "res_des": true,
+   "res_con": true,
+   "res_sab": true,
+   "res_car": true,
+   "per_percepcao": 1,
+   "per_furtividade": 1,
+   "resistencias": "necrótico",
+   "sentidos": "visão no escuro 120 ft",
+   "idiomas": "Comum e mais dois idiomas",
+   "tracos": [
+    {
+     "n": "Resistência Lendária",
+     "desc": "Se [MON] falhar numa salvaguarda, pode escolher passar nela.",
+     "lim": 3
+    },
+    {
+     "n": "Fuga Enevoada",
+     "desc": "Se [MON] cair a 0 Pontos de Vida fora do seu local de descanso, usa Mudar de Forma para virar névoa (sem gastar ação). Se não puder, é destruído. Com 0 Pontos de Vida na forma de névoa, não pode voltar à forma de vampiro e precisa chegar ao local de descanso em até 2 horas, ou é destruído. Lá, volta à forma de vampiro com a condição Paralisado até recuperar algum Ponto de Vida, e recupera 1 Ponto de Vida depois de passar 1 hora ali."
+    },
+    {
+     "n": "Patas de Aranha",
+     "desc": "[MON] pode escalar superfícies difíceis, inclusive de cabeça para baixo no teto, sem precisar de testes de atributo."
+    },
+    {
+     "n": "Fraquezas de Vampiro",
+     "desc": "[MON] tem as fraquezas a seguir."
+    },
+    {
+     "n": "Proibição",
+     "desc": "[MON] não pode entrar numa residência sem ser convidado por um morador."
+    },
+    {
+     "n": "Água Corrente",
+     "desc": "[MON] sofre 20 de dano Ácido se terminar o turno em água corrente."
+    },
+    {
+     "n": "Estaca no Coração",
+     "desc": "Se uma arma que causa dano Perfurante for cravada no coração do vampiro enquanto ele estiver Incapacitado no seu local de descanso, ele fica com a condição Paralisado até a arma ser removida."
+    },
+    {
+     "n": "Luz Solar",
+     "desc": "[MON] sofre 20 de dano Radiante se começar o turno sob a luz do sol. Sob a luz do sol, tem Desvantagem em jogadas de ataque e testes de atributo."
+    }
+   ],
+   "sb_acoes": [
+    {
+     "n": "Ataques Múltiplos",
+     "desc": "[MON] faz dois ataques de Golpe Sepulcral e usa Mordida."
+    },
+    {
+     "n": "Golpe Sepulcral",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 5 ft. _Acerto:_ [FOR 1D8] de dano de Concussão mais [2D6] de dano Necrótico. Se o alvo for uma criatura Grande ou menor, fica com a condição Agarrado (CD 14 para escapar) por uma das duas mãos."
+    },
+    {
+     "n": "Mordida",
+     "desc": "_Salvaguarda de Constituição:_ CD 17, uma criatura a até 5 ft que esteja disposta ou com a condição Agarrado, Incapacitado ou Contido. _Falha:_ [FOR 1D4] de dano Perfurante mais [3D8] de dano Necrótico. Os Pontos de Vida máximos do alvo diminuem numa quantidade igual ao dano Necrótico sofrido, e o vampiro recupera essa mesma quantidade de Pontos de Vida. Um Humanoide reduzido a 0 Pontos de Vida por esse dano e depois enterrado se ergue no pôr do sol seguinte como uma Cria Vampírica sob o controle do vampiro."
+    }
+   ],
+   "bonus": [
+    {
+     "n": "Enfeitiçar (Recarga 5–6)",
+     "desc": "[MON] conjura _Enfeitiçar Pessoa_, sem componentes e usando Carisma como atributo de conjuração (CD 17 para resistir), com duração de 24 horas. O alvo Enfeitiçado aceita de bom grado a Mordida do vampiro, e o dano dela não encerra a magia. Quando a magia termina, o alvo não sabe que foi Enfeitiçado."
+    },
+    {
+     "n": "Mudar de Forma",
+     "desc": "Se não estiver sob a luz do sol nem em água corrente, [MON] se transforma num morcego Miúdo (Deslocamento 5 ft, Voo 30 ft) ou numa nuvem de névoa Média (Deslocamento 5 ft, Voo 20 ft, pairar), ou volta à forma de vampiro. O que estiver vestindo se transforma junto. Como morcego, não pode falar; suas estatísticas, exceto tamanho e Deslocamento, não mudam. Como névoa, não pode realizar ações, falar nem manipular objetos; não tem peso, pode entrar no espaço de um inimigo e parar ali, e passa por qualquer espaço por onde passe ar, mas não por líquidos. Tem Resistência a todo dano, menos o da luz do sol."
+    }
+   ],
+   "lendarias": [
+    {
+     "n": "Seduzir",
+     "desc": "[MON] conjura _Comando_, sem componentes e usando Carisma como atributo de conjuração (CD 17 para resistir). Não pode usar esta ação de novo até o início do próximo turno dele."
+    },
+    {
+     "n": "Golpe Imortal",
+     "desc": "[MON] se move até metade do seu Deslocamento e faz um ataque de Golpe Sepulcral."
+    }
+   ]
+  }
+ },
+ {
+  "name": "Dragão Vermelho Adulto",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "foe",
+   "tamanho": "Enorme",
+   "tipo": "dragão",
+   "tendencia": "caótico e mau",
+   "apelido": "o dragão",
+   "ca": 19,
+   "dados_vida": "19d12",
+   "pv": 256,
+   "pvmax": 256,
+   "desloc": 40,
+   "nd": "17",
+   "prof": 6,
+   "lendarias_n": 3,
+   "for": 27,
+   "des": 10,
+   "con": 25,
+   "int": 16,
+   "sab": 13,
+   "car": 23,
+   "escalada": 40,
+   "voo": 80,
+   "res_des": true,
+   "res_sab": true,
+   "per_percepcao": 2,
+   "per_furtividade": 1,
+   "imunidades": "fogo",
+   "sentidos": "visão no escuro 120 ft, percepção às cegas 60 ft",
+   "idiomas": "Comum, Dracônico",
+   "tracos": [
+    {
+     "n": "Resistência Lendária",
+     "desc": "Se [MON] falhar numa salvaguarda, pode escolher passar nela.",
+     "lim": 3
+    }
+   ],
+   "sb_acoes": [
+    {
+     "n": "Ataques Múltiplos",
+     "desc": "[MON] faz três ataques de Dilacerar. Pode trocar um ataque por usar Conjuração para lançar _Raio Ardente_."
+    },
+    {
+     "n": "Dilacerar",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 10 ft. _Acerto:_ [FOR 1D10] de dano Cortante mais [2D4] de dano de Fogo."
+    },
+    {
+     "n": "Sopro de Fogo (Recarga 5–6)",
+     "desc": "_Salvaguarda de Destreza:_ CD 21, cada criatura num Cone de 60 ft. _Falha:_ [17D6] de dano de Fogo. _Sucesso:_ metade do dano."
+    },
+    {
+     "n": "Conjuração",
+     "desc": "[MON] conjura uma das magias a seguir, sem componentes Materiais e usando Carisma como atributo de conjuração (CD 20 para resistir, +12 para acertar com ataques mágicos):\n**À vontade:** _Comando_, _Detectar Magia_, _Raio Ardente_\n**1/dia:** _Bola de Fogo_"
+    }
+   ],
+   "lendarias": [
+    {
+     "n": "Presença Imperiosa",
+     "desc": "[MON] usa Conjuração para lançar _Comando_ (versão de 2º círculo). Não pode usar esta ação de novo até o início do próximo turno dele."
+    },
+    {
+     "n": "Raios Flamejantes",
+     "desc": "[MON] usa Conjuração para lançar _Raio Ardente_. Não pode usar esta ação de novo até o início do próximo turno dele."
+    },
+    {
+     "n": "Bote",
+     "desc": "[MON] se move até metade do seu Deslocamento e faz um ataque de Dilacerar."
+    }
+   ]
+  }
+ },
+ {
+  "name": "Lich",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "foe",
+   "tamanho": "Médio",
+   "tipo": "morto-vivo",
+   "tendencia": "neutro e mau",
+   "apelido": "o lich",
+   "ca": 20,
+   "dados_vida": "42d8",
+   "pv": 315,
+   "pvmax": 315,
+   "desloc": 30,
+   "nd": "21",
+   "prof": 7,
+   "lendarias_n": 3,
+   "for": 11,
+   "des": 16,
+   "con": 16,
+   "int": 21,
+   "sab": 14,
+   "car": 16,
+   "res_des": true,
+   "res_con": true,
+   "res_int": true,
+   "res_sab": true,
+   "per_arcanismo": 2,
+   "per_historia": 1,
+   "per_intuicao": 1,
+   "per_percepcao": 1,
+   "resistencias": "frio; elétrico",
+   "imunidades": "necrótico; veneno",
+   "imun_condicoes": "enfeitiçado, exaustão, amedrontado, paralisado, envenenado",
+   "sentidos": "visão verdadeira 120 ft",
+   "idiomas": "todos",
+   "tracos": [
+    {
+     "n": "Resistência Lendária",
+     "desc": "Se [MON] falhar numa salvaguarda, pode escolher passar nela.",
+     "lim": 4
+    },
+    {
+     "n": "Filactério",
+     "desc": "Se for destruído, [MON] se refaz em 1d10 dias se tiver um filactério, voltando com todos os Pontos de Vida. O novo corpo aparece num espaço desocupado dentro do covil do lich."
+    }
+   ],
+   "sb_acoes": [
+    {
+     "n": "Ataques Múltiplos",
+     "desc": "[MON] faz três ataques, usando Explosão Sobrenatural ou Toque Paralisante em qualquer combinação."
+    },
+    {
+     "n": "Explosão Sobrenatural",
+     "desc": "_Jogada de Ataque Corpo a Corpo ou à Distância:_ [INT ATQ], alcance 5 ft ou distância 120 ft. _Acerto:_ [INT 4D12] de dano de Energia."
+    },
+    {
+     "n": "Toque Paralisante",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [INT ATQ], alcance 5 ft. _Acerto:_ [INT 3D6] de dano de Frio, e o alvo fica com a condição Paralisado até o início do próximo turno do lich."
+    },
+    {
+     "n": "Conjuração",
+     "desc": "[MON] conjura uma das magias a seguir, usando Inteligência como atributo de conjuração (CD 20 para resistir):\n**À vontade:** _Detectar Magia_, _Detectar Pensamentos_, _Dissipar Magia_, _Bola de Fogo_ (versão de 5º círculo), _Invisibilidade_, _Relâmpago_ (versão de 5º círculo), _Mãos Mágicas_, _Prestidigitação_\n**2/dia cada:** _Animar Mortos_, _Porta Dimensional_, _Viagem Planar_\n**1/dia cada:** _Corrente de Relâmpagos_, _Dedo da Morte_, _Palavra de Poder: Matar_, _Vidência_"
+    }
+   ],
+   "reacoes": [
+    {
+     "n": "Magia Protetora",
+     "desc": "[MON] conjura _Contramágica_ ou _Escudo Arcano_ em resposta ao gatilho da magia, usando o mesmo atributo de Conjuração."
+    }
+   ],
+   "lendarias": [
+    {
+     "n": "Teleporte Mortal",
+     "desc": "[MON] se teleporta até 60 ft para um espaço desocupado que consiga ver, e cada criatura a até 10 ft do espaço que ele deixou sofre [2D10] de dano Necrótico."
+    },
+    {
+     "n": "Interromper a Vida",
+     "desc": "_Salvaguarda de Constituição:_ CD 20, cada criatura que não seja Morto-Vivo numa Emanação de 20 ft a partir do lich. _Falha:_ [9D6] de dano Necrótico. _Sucesso:_ metade do dano. _Falha ou Sucesso:_ o lich não pode usar esta ação de novo até o início do próximo turno dele."
+    },
+    {
+     "n": "Olhar Aterrorizante",
+     "desc": "[MON] conjura _Medo_, usando o mesmo atributo de Conjuração. Não pode usar esta ação de novo até o início do próximo turno dele."
+    }
+   ]
+  }
+ },
+ {
+  "name": "Tarrasque",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "foe",
+   "tamanho": "Imenso",
+   "tipo": "monstruosidade",
+   "tendencia": "sem tendência",
+   "apelido": "o tarrasque",
+   "ca": 25,
+   "dados_vida": "34d20",
+   "pv": 697,
+   "pvmax": 697,
+   "desloc": 60,
+   "nd": "30",
+   "prof": 9,
+   "lendarias_n": 3,
+   "for": 30,
+   "des": 11,
+   "con": 30,
+   "int": 3,
+   "sab": 11,
+   "car": 11,
+   "escalada": 60,
+   "escavacao": 40,
+   "res_des": true,
+   "res_int": true,
+   "res_sab": true,
+   "res_car": true,
+   "per_percepcao": 1,
+   "resistencias": "concussão; perfurante; cortante",
+   "imunidades": "fogo; veneno",
+   "imun_condicoes": "enfeitiçado, surdo, amedrontado, paralisado, envenenado",
+   "sentidos": "percepção às cegas 120 ft",
+   "tracos": [
+    {
+     "n": "Resistência Lendária",
+     "desc": "Se [MON] falhar numa salvaguarda, pode escolher passar nela.",
+     "lim": 6
+    },
+    {
+     "n": "Resistência à Magia",
+     "desc": "[MON] tem Vantagem em salvaguardas contra magias e outros efeitos mágicos."
+    },
+    {
+     "n": "Carapaça Refletora",
+     "desc": "Se [MON] for alvo de _Mísseis Mágicos_ ou de uma magia que exija jogada de ataque à distância, role 1d6. Com 1–5, a tarrasque não é afetada. Com 6, não é afetada e reflete a magia, tornando o conjurador o alvo."
+    },
+    {
+     "n": "Monstro de Cerco",
+     "desc": "[MON] causa dano dobrado a objetos e estruturas."
+    }
+   ],
+   "sb_acoes": [
+    {
+     "n": "Ataques Múltiplos",
+     "desc": "[MON] faz um ataque de Mordida e outros três ataques, usando Garra ou Cauda em qualquer combinação."
+    },
+    {
+     "n": "Mordida",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 15 ft. _Acerto:_ [FOR 4D12] de dano Perfurante, e o alvo fica com a condição Agarrado (CD 20 para escapar). Até o agarrão acabar, o alvo fica com a condição Contido e não pode se teleportar."
+    },
+    {
+     "n": "Garra",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 15 ft. _Acerto:_ [FOR 4D8] de dano Cortante."
+    },
+    {
+     "n": "Cauda",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 30 ft. _Acerto:_ [FOR 3D8] de dano de Concussão. Se o alvo for uma criatura Enorme ou menor, fica com a condição Caído."
+    },
+    {
+     "n": "Rugido Trovejante (Recarga 5–6)",
+     "desc": "_Salvaguarda de Constituição:_ CD 27, cada criatura e cada objeto que não esteja sendo vestido ou carregado num Cone de 150 ft. _Falha:_ [12D12] de dano Trovejante, e o alvo fica com as condições Surdo e Amedrontado até o fim do próximo turno dele. _Sucesso:_ só metade do dano."
+    }
+   ],
+   "bonus": [
+    {
+     "n": "Engolir",
+     "desc": "_Salvaguarda de Força:_ CD 27, uma criatura Grande ou menor Agarrada pela tarrasque (ela pode ter até seis criaturas engolidas ao mesmo tempo). _Falha:_ o alvo é engolido e a condição Agarrado termina. Uma criatura engolida fica com as condições Cego e Contido, não pode se teleportar, tem Cobertura Total contra ataques e efeitos de fora da tarrasque e sofre [16D6] de dano Ácido no início de cada turno dela. Se a tarrasque sofrer 60 ou mais de dano num único turno vindo de uma criatura dentro dela, precisa passar numa salvaguarda de Constituição CD 20 no fim desse turno ou regurgita todas as criaturas engolidas, que caem a até 10 ft dela com a condição Caído. Se a tarrasque morrer, as criaturas engolidas perdem a condição Contido e podem sair do cadáver gastando 20 ft de movimento, saindo Caídas."
+    }
+   ],
+   "lendarias": [
+    {
+     "n": "Investida",
+     "desc": "[MON] se move até metade do seu Deslocamento e faz um ataque de Garra ou de Cauda."
+    },
+    {
+     "n": "Passos que Abalam o Mundo",
+     "desc": "[MON] se move até o seu Deslocamento. No fim do movimento, cria uma onda de choque instantânea numa Emanação de 60 ft a partir de si. Criaturas na área perdem a Concentração e, se forem Médias ou menores, ficam com a condição Caído. Não pode usar esta ação de novo até o início do próximo turno dela."
+    }
+   ]
+  }
+ },
+ {
+  "name": "Acólito",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "npc",
+   "tamanho": "Médio",
+   "tipo": "humanoide",
+   "tendencia": "neutro",
+   "apelido": "o acólito",
+   "ca": 13,
+   "ca_tipo": "camisão de malha",
+   "dados_vida": "2d8",
+   "pv": 11,
+   "pvmax": 11,
+   "desloc": 30,
+   "nd": "1/4",
+   "prof": 2,
+   "lendarias_n": 3,
+   "for": 14,
+   "des": 10,
+   "con": 12,
+   "int": 10,
+   "sab": 14,
+   "car": 11,
+   "per_medicina": 1,
+   "per_religiao": 1,
+   "idiomas": "Comum",
+   "sb_acoes": [
+    {
+     "n": "Maça",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 5 ft. _Acerto:_ [FOR 1D6] de dano de Concussão mais [1D4] de dano Radiante."
+    },
+    {
+     "n": "Chama Radiante",
+     "desc": "_Jogada de Ataque à Distância:_ [SAB ATQ], distância 60 ft. _Acerto:_ [2D6] de dano Radiante."
+    },
+    {
+     "n": "Conjuração",
+     "desc": "[MON] conjura uma das magias a seguir, usando Sabedoria como atributo de conjuração:\n**À vontade:** _Luz_, _Taumaturgia_"
+    }
+   ],
+   "bonus": [
+    {
+     "n": "Auxílio Divino",
+     "desc": "[MON] conjura _Bênção_, _Palavra Curativa_ ou _Santuário_, usando o mesmo atributo de Conjuração.",
+     "lim": 1
+    }
+   ]
+  }
+ },
+ {
+  "name": "Assassino",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "foe",
+   "tamanho": "Médio",
+   "tipo": "humanoide",
+   "tendencia": "neutro",
+   "apelido": "o assassino",
+   "ca": 16,
+   "ca_tipo": "couro batido",
+   "dados_vida": "15d8",
+   "pv": 97,
+   "pvmax": 97,
+   "desloc": 30,
+   "nd": "8",
+   "prof": 3,
+   "lendarias_n": 3,
+   "for": 11,
+   "des": 18,
+   "con": 14,
+   "int": 16,
+   "sab": 11,
+   "car": 10,
+   "res_des": true,
+   "res_int": true,
+   "per_acrobacia": 1,
+   "per_percepcao": 2,
+   "per_furtividade": 2,
+   "resistencias": "veneno",
+   "idiomas": "Comum, Gíria de Ladrão",
+   "tracos": [
+    {
+     "n": "Evasão",
+     "desc": "Se [MON] for alvo de um efeito que permite uma salvaguarda de Destreza para sofrer só metade do dano, em vez disso não sofre dano num sucesso e só metade numa falha. Não pode usar este traço se estiver Incapacitado."
+    }
+   ],
+   "sb_acoes": [
+    {
+     "n": "Ataques Múltiplos",
+     "desc": "[MON] faz três ataques, usando Espada Curta ou Besta Leve em qualquer combinação."
+    },
+    {
+     "n": "Espada Curta",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [DES ATQ], alcance 5 ft. _Acerto:_ [DES 1D6] de dano Perfurante mais [5D6] de dano de Veneno, e o alvo fica com a condição Envenenado até o início do próximo turno do assassino."
+    },
+    {
+     "n": "Besta Leve",
+     "desc": "_Jogada de Ataque à Distância:_ [DES ATQ], distância 80/320 ft. _Acerto:_ [DES 1D8] de dano Perfurante mais [6D6] de dano de Veneno."
+    }
+   ],
+   "bonus": [
+    {
+     "n": "Ação Ardilosa",
+     "desc": "[MON] realiza a ação Disparada, Desengajar ou Esconder."
+    }
+   ]
+  }
+ },
+ {
+  "name": "Bandido",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "foe",
+   "tamanho": "Médio",
+   "tipo": "humanoide",
+   "tendencia": "neutro",
+   "apelido": "o bandido",
+   "ca": 12,
+   "ca_tipo": "armadura de couro",
+   "dados_vida": "2d8",
+   "pv": 11,
+   "pvmax": 11,
+   "desloc": 30,
+   "nd": "1/8",
+   "prof": 2,
+   "lendarias_n": 3,
+   "for": 11,
+   "des": 12,
+   "con": 12,
+   "int": 10,
+   "sab": 10,
+   "car": 10,
+   "idiomas": "Comum, Gíria de Ladrão",
+   "sb_acoes": [
+    {
+     "n": "Cimitarra",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [DES ATQ], alcance 5 ft. _Acerto:_ [DES 1D6] de dano Cortante."
+    },
+    {
+     "n": "Besta Leve",
+     "desc": "_Jogada de Ataque à Distância:_ [DES ATQ], distância 80/320 ft. _Acerto:_ [DES 1D8] de dano Perfurante."
+    }
+   ]
+  }
+ },
+ {
+  "name": "Capitão Bandido",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "foe",
+   "tamanho": "Médio",
+   "tipo": "humanoide",
+   "tendencia": "neutro",
+   "apelido": "o capitão bandido",
+   "ca": 15,
+   "ca_tipo": "couro batido",
+   "dados_vida": "8d8",
+   "pv": 52,
+   "pvmax": 52,
+   "desloc": 30,
+   "nd": "2",
+   "prof": 2,
+   "lendarias_n": 3,
+   "for": 15,
+   "des": 16,
+   "con": 14,
+   "int": 14,
+   "sab": 11,
+   "car": 14,
+   "res_for": true,
+   "res_des": true,
+   "res_sab": true,
+   "per_atletismo": 1,
+   "per_enganacao": 1,
+   "idiomas": "Comum, Gíria de Ladrão",
+   "sb_acoes": [
+    {
+     "n": "Ataques Múltiplos",
+     "desc": "[MON] faz dois ataques, usando Cimitarra e Pistola em qualquer combinação."
+    },
+    {
+     "n": "Cimitarra",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [DES ATQ], alcance 5 ft. _Acerto:_ [DES 1D6] de dano Cortante."
+    },
+    {
+     "n": "Pistola",
+     "desc": "_Jogada de Ataque à Distância:_ [DES ATQ], distância 30/90 ft. _Acerto:_ [DES 1D10] de dano Perfurante."
+    }
+   ],
+   "reacoes": [
+    {
+     "n": "Aparar",
+     "desc": "_Gatilho:_ [MON] é atingido por uma jogada de ataque corpo a corpo enquanto segura uma arma. _Resposta:_ soma 2 à CA contra esse ataque, o que pode fazê-lo errar."
+    }
+   ]
+  }
+ },
+ {
+  "name": "Berserker",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "foe",
+   "tamanho": "Médio",
+   "tipo": "humanoide",
+   "tendencia": "neutro",
+   "apelido": "o berserker",
+   "ca": 13,
+   "ca_tipo": "gibão de peles",
+   "dados_vida": "9d8",
+   "pv": 67,
+   "pvmax": 67,
+   "desloc": 30,
+   "nd": "2",
+   "prof": 2,
+   "lendarias_n": 3,
+   "for": 16,
+   "des": 12,
+   "con": 17,
+   "int": 9,
+   "sab": 11,
+   "car": 9,
+   "idiomas": "Comum",
+   "tracos": [
+    {
+     "n": "Frenesi Sangrento",
+     "desc": "Enquanto estiver Sangrando, [MON] tem Vantagem em jogadas de ataque e salvaguardas."
+    }
+   ],
+   "sb_acoes": [
+    {
+     "n": "Machado Grande",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 5 ft. _Acerto:_ [FOR 1D12] de dano Cortante."
+    }
+   ]
+  }
+ },
+ {
+  "name": "Cavaleiro",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "npc",
+   "tamanho": "Médio",
+   "tipo": "humanoide",
+   "tendencia": "neutro",
+   "apelido": "o cavaleiro",
+   "ca": 18,
+   "ca_tipo": "armadura de placas",
+   "dados_vida": "8d8",
+   "pv": 52,
+   "pvmax": 52,
+   "desloc": 30,
+   "nd": "3",
+   "prof": 2,
+   "lendarias_n": 3,
+   "for": 16,
+   "des": 11,
+   "con": 14,
+   "int": 11,
+   "sab": 11,
+   "car": 15,
+   "res_con": true,
+   "res_sab": true,
+   "imun_condicoes": "amedrontado",
+   "idiomas": "Comum e mais um idioma",
+   "sb_acoes": [
+    {
+     "n": "Ataques Múltiplos",
+     "desc": "[MON] faz dois ataques, usando Espada Grande ou Besta Pesada em qualquer combinação."
+    },
+    {
+     "n": "Espada Grande",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 5 ft. _Acerto:_ [FOR 2D6] de dano Cortante mais [1D8] de dano Radiante."
+    },
+    {
+     "n": "Besta Pesada",
+     "desc": "_Jogada de Ataque à Distância:_ [DES ATQ], distância 100/400 ft. _Acerto:_ [2D10] de dano Perfurante mais [1D8] de dano Radiante."
+    }
+   ],
+   "reacoes": [
+    {
+     "n": "Aparar",
+     "desc": "_Gatilho:_ [MON] é atingido por uma jogada de ataque corpo a corpo enquanto segura uma arma. _Resposta:_ soma 2 à CA contra esse ataque, o que pode fazê-lo errar."
+    }
+   ]
+  }
+ },
+ {
+  "name": "Cultista",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "foe",
+   "tamanho": "Médio",
+   "tipo": "humanoide",
+   "tendencia": "neutro",
+   "apelido": "o cultista",
+   "ca": 12,
+   "ca_tipo": "armadura de couro",
+   "dados_vida": "2d8",
+   "pv": 9,
+   "pvmax": 9,
+   "desloc": 30,
+   "nd": "1/8",
+   "prof": 2,
+   "lendarias_n": 3,
+   "for": 11,
+   "des": 12,
+   "con": 10,
+   "int": 10,
+   "sab": 11,
+   "car": 10,
+   "res_sab": true,
+   "per_enganacao": 1,
+   "per_religiao": 1,
+   "idiomas": "Comum",
+   "sb_acoes": [
+    {
+     "n": "Foice Ritual",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [DES ATQ], alcance 5 ft. _Acerto:_ [DES 1D4] de dano Cortante mais 1 de dano Necrótico."
+    }
+   ]
+  }
+ },
+ {
+  "name": "Druida",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "npc",
+   "tamanho": "Médio",
+   "tipo": "humanoide",
+   "tendencia": "neutro",
+   "apelido": "o druida",
+   "ca": 13,
+   "ca_tipo": "couro batido",
+   "dados_vida": "8d8",
+   "pv": 44,
+   "pvmax": 44,
+   "desloc": 30,
+   "nd": "2",
+   "prof": 2,
+   "lendarias_n": 3,
+   "for": 10,
+   "des": 12,
+   "con": 13,
+   "int": 12,
+   "sab": 16,
+   "car": 11,
+   "per_medicina": 1,
+   "per_natureza": 1,
+   "per_percepcao": 1,
+   "idiomas": "Comum, Druídico, Silvestre",
+   "sb_acoes": [
+    {
+     "n": "Ataques Múltiplos",
+     "desc": "[MON] faz dois ataques, usando Cajado de Vinhas ou Fogo-Fátuo Verdejante em qualquer combinação."
+    },
+    {
+     "n": "Cajado de Vinhas",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [SAB ATQ], alcance 5 ft. _Acerto:_ [SAB 1D8] de dano de Concussão mais [1D4] de dano de Veneno."
+    },
+    {
+     "n": "Fogo-Fátuo Verdejante",
+     "desc": "_Jogada de Ataque à Distância:_ [SAB ATQ], distância 90 ft. _Acerto:_ [3D6] de dano Radiante."
+    },
+    {
+     "n": "Conjuração",
+     "desc": "[MON] conjura uma das magias a seguir, usando Sabedoria como atributo de conjuração (CD 13 para resistir):\n**À vontade:** _Arte Druídica_, _Falar com Animais_\n**2/dia cada:** _Constrição_, _Onda Trovejante_\n**1/dia cada:** _Mensageiro Animal_, _Passos Longos_, _Raio Lunar_"
+    }
+   ]
+  }
+ },
+ {
+  "name": "Guarda",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "npc",
+   "tamanho": "Médio",
+   "tipo": "humanoide",
+   "tendencia": "neutro",
+   "apelido": "o guarda",
+   "ca": 16,
+   "ca_tipo": "camisão de malha, escudo",
+   "dados_vida": "2d8",
+   "pv": 11,
+   "pvmax": 11,
+   "desloc": 30,
+   "nd": "1/8",
+   "prof": 2,
+   "lendarias_n": 3,
+   "for": 13,
+   "des": 12,
+   "con": 12,
+   "int": 10,
+   "sab": 11,
+   "car": 10,
+   "per_percepcao": 1,
+   "idiomas": "Comum",
+   "sb_acoes": [
+    {
+     "n": "Lança",
+     "desc": "_Jogada de Ataque Corpo a Corpo ou à Distância:_ [FOR ATQ], alcance 5 ft ou distância 20/60 ft. _Acerto:_ [FOR 1D6] de dano Perfurante."
+    }
+   ]
+  }
+ },
+ {
+  "name": "Mago",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "npc",
+   "tamanho": "Médio",
+   "tipo": "humanoide",
+   "tendencia": "neutro",
+   "apelido": "o mago",
+   "ca": 15,
+   "dados_vida": "18d8",
+   "pv": 81,
+   "pvmax": 81,
+   "desloc": 30,
+   "nd": "6",
+   "prof": 3,
+   "lendarias_n": 3,
+   "for": 9,
+   "des": 14,
+   "con": 11,
+   "int": 17,
+   "sab": 12,
+   "car": 11,
+   "res_int": true,
+   "res_sab": true,
+   "per_arcanismo": 1,
+   "per_historia": 1,
+   "per_percepcao": 1,
+   "idiomas": "Comum e mais três idiomas",
+   "sb_acoes": [
+    {
+     "n": "Ataques Múltiplos",
+     "desc": "[MON] faz três ataques de Explosão Arcana."
+    },
+    {
+     "n": "Explosão Arcana",
+     "desc": "_Jogada de Ataque Corpo a Corpo ou à Distância:_ [INT ATQ], alcance 5 ft ou distância 120 ft. _Acerto:_ [INT 3D8] de dano de Energia."
+    },
+    {
+     "n": "Conjuração",
+     "desc": "[MON] conjura uma das magias a seguir, usando Inteligência como atributo de conjuração (CD 14 para resistir):\n**À vontade:** _Detectar Magia_, _Luz_, _Armadura Arcana_, _Mãos Mágicas_, _Prestidigitação_\n**2/dia cada:** _Bola de Fogo_, _Invisibilidade_\n**1/dia cada:** _Cone de Frio_, _Voo_"
+    }
+   ],
+   "bonus": [
+    {
+     "n": "Passo Nebuloso",
+     "desc": "[MON] conjura _Passo Nebuloso_, usando o mesmo atributo de Conjuração.",
+     "lim": 3
+    }
+   ],
+   "reacoes": [
+    {
+     "n": "Magia Protetora",
+     "desc": "[MON] conjura _Contramágica_ ou _Escudo Arcano_ em resposta ao gatilho da magia, usando o mesmo atributo de Conjuração.",
+     "lim": 3
+    }
+   ]
+  }
+ },
+ {
+  "name": "Nobre",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "npc",
+   "tamanho": "Médio",
+   "tipo": "humanoide",
+   "tendencia": "neutro",
+   "apelido": "o nobre",
+   "ca": 15,
+   "ca_tipo": "peitoral",
+   "dados_vida": "2d8",
+   "pv": 9,
+   "pvmax": 9,
+   "desloc": 30,
+   "nd": "1/8",
+   "prof": 2,
+   "lendarias_n": 3,
+   "for": 11,
+   "des": 12,
+   "con": 11,
+   "int": 12,
+   "sab": 14,
+   "car": 16,
+   "per_enganacao": 1,
+   "per_intuicao": 1,
+   "per_persuasao": 1,
+   "idiomas": "Comum e mais dois idiomas",
+   "sb_acoes": [
+    {
+     "n": "Rapieira",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [DES ATQ], alcance 5 ft. _Acerto:_ [DES 1D8] de dano Perfurante."
+    }
+   ],
+   "reacoes": [
+    {
+     "n": "Aparar",
+     "desc": "_Gatilho:_ [MON] é atingido por uma jogada de ataque corpo a corpo enquanto segura uma arma. _Resposta:_ soma 2 à CA contra esse ataque, o que pode fazê-lo errar."
+    }
+   ]
+  }
+ },
+ {
+  "name": "Plebeu",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "npc",
+   "tamanho": "Médio",
+   "tipo": "humanoide",
+   "tendencia": "neutro",
+   "apelido": "o plebeu",
+   "ca": 10,
+   "dados_vida": "1d8",
+   "pv": 4,
+   "pvmax": 4,
+   "desloc": 30,
+   "nd": "0",
+   "prof": 2,
+   "lendarias_n": 3,
+   "for": 10,
+   "des": 10,
+   "con": 10,
+   "int": 10,
+   "sab": 10,
+   "car": 10,
+   "idiomas": "Comum",
+   "tracos": [
+    {
+     "n": "Treinamento",
+     "desc": "[MON] é proficiente numa perícia à escolha do mestre e tem Vantagem nos testes de atributo que usam essa perícia."
+    }
+   ],
+   "sb_acoes": [
+    {
+     "n": "Clava",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 5 ft. _Acerto:_ [1D4] de dano de Concussão."
+    }
+   ]
+  }
+ },
+ {
+  "name": "Sacerdote",
+  "owner": [],
+  "ver": [],
+  "attrs": {
+   "ficha": "statblock",
+   "tag": "npc",
+   "tamanho": "Médio",
+   "tipo": "humanoide",
+   "tendencia": "neutro",
+   "apelido": "o sacerdote",
+   "ca": 13,
+   "ca_tipo": "camisão de malha",
+   "dados_vida": "7d8",
+   "pv": 38,
+   "pvmax": 38,
+   "desloc": 30,
+   "nd": "2",
+   "prof": 2,
+   "lendarias_n": 3,
+   "for": 16,
+   "des": 10,
+   "con": 12,
+   "int": 13,
+   "sab": 16,
+   "car": 13,
+   "per_medicina": 2,
+   "per_percepcao": 1,
+   "per_religiao": 2,
+   "idiomas": "Comum e mais um idioma",
+   "sb_acoes": [
+    {
+     "n": "Ataques Múltiplos",
+     "desc": "[MON] faz dois ataques, usando Maça ou Chama Radiante em qualquer combinação."
+    },
+    {
+     "n": "Maça",
+     "desc": "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 5 ft. _Acerto:_ [FOR 1D6] de dano de Concussão mais [2D4] de dano Radiante."
+    },
+    {
+     "n": "Chama Radiante",
+     "desc": "_Jogada de Ataque à Distância:_ [SAB ATQ], distância 60 ft. _Acerto:_ [2D10] de dano Radiante."
+    },
+    {
+     "n": "Conjuração",
+     "desc": "[MON] conjura uma das magias a seguir, usando Sabedoria como atributo de conjuração (CD 13 para resistir):\n**À vontade:** _Luz_, _Taumaturgia_\n**1/dia:** _Guardiões Espirituais_"
+    }
+   ],
+   "bonus": [
+    {
+     "n": "Auxílio Divino",
+     "desc": "[MON] conjura _Bênção_, _Dissipar Magia_, _Palavra Curativa_ ou _Restauração Menor_, usando o mesmo atributo de Conjuração.",
+     "lim": 3
+    }
+   ]
+  }
+ }
+]

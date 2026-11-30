@@ -1,0 +1,174 @@
+{
+"Kobold|special_abilities|0": ["Táticas de Matilha", "[MON] tem Vantagem numa jogada de ataque contra uma criatura se ao menos um aliado dele estiver a até 5 ft dela e esse aliado não estiver com a condição Incapacitado."],
+"Kobold|special_abilities|1": ["Sensibilidade à Luz Solar", "Sob a luz do sol, [MON] tem Desvantagem em testes de atributo e jogadas de ataque."],
+"Kobold|actions|0": ["Adaga", "_Jogada de Ataque Corpo a Corpo ou à Distância:_ [DES ATQ], alcance 5 ft ou distância 20/60 ft. _Acerto:_ [DES 1D4] de dano Perfurante."],
+
+"Goblin|actions|0": ["Cimitarra", "_Jogada de Ataque Corpo a Corpo:_ [DES ATQ], alcance 5 ft. _Acerto:_ [DES 1D6] de dano Cortante, mais [1D4] de dano Cortante se a jogada de ataque teve Vantagem."],
+"Goblin|actions|1": ["Arco Curto", "_Jogada de Ataque à Distância:_ [DES ATQ], distância 80/320 ft. _Acerto:_ [DES 1D6] de dano Perfurante, mais [1D4] de dano Perfurante se a jogada de ataque teve Vantagem."],
+"Goblin|bonus_actions|0": ["Fuga Ágil", "[MON] realiza a ação Desengajar ou Esconder."],
+
+"Worg|actions|0": ["Mordida", "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 5 ft. _Acerto:_ [FOR 1D8] de dano Perfurante, e a próxima jogada de ataque feita contra o alvo antes do início do próximo turno do worg tem Vantagem."],
+
+"Esqueleto|actions|0": ["Espada Curta", "_Jogada de Ataque Corpo a Corpo:_ [DES ATQ], alcance 5 ft. _Acerto:_ [DES 1D6] de dano Perfurante."],
+"Esqueleto|actions|1": ["Arco Curto", "_Jogada de Ataque à Distância:_ [DES ATQ], distância 80/320 ft. _Acerto:_ [DES 1D6] de dano Perfurante."],
+
+"Sombra|special_abilities|0": ["Amorfa", "[MON] pode se mover por um espaço estreito de até 2,5 cm sem gastar movimento extra."],
+"Sombra|special_abilities|1": ["Fraqueza à Luz Solar", "Sob a luz do sol, [MON] tem Desvantagem em Testes de D20."],
+"Sombra|actions|0": ["Toque Drenante", "_Jogada de Ataque Corpo a Corpo:_ [DES ATQ], alcance 5 ft. _Acerto:_ [DES 1D6] de dano Necrótico, e o valor de Força do alvo diminui em 1d4. O alvo morre se isso reduzir o valor a 0. Se um Humanoide for morto por este ataque, uma Sombra se ergue do cadáver 1d4 horas depois."],
+"Sombra|bonus_actions|0": ["Furtividade das Sombras", "Enquanto estiver em Penumbra ou Escuridão, [MON] realiza a ação Esconder."],
+
+"Zumbi|special_abilities|0": ["Fortitude Morta-Viva", "Se um dano reduzir [MON] a 0 Pontos de Vida, ele faz uma salvaguarda de Constituição (CD 5 + o dano sofrido), a menos que o dano seja Radiante ou de um Acerto Crítico. Num sucesso, ele fica com 1 Ponto de Vida."],
+"Zumbi|actions|0": ["Pancada", "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 5 ft. _Acerto:_ [FOR 1D8] de dano de Concussão."],
+
+"Orc|special_abilities|0": ["Agressivo", "Como ação bônus, [MON] pode se mover até o seu deslocamento em direção a uma criatura hostil que consiga ver."],
+"Orc|actions|0": ["Machado Grande", "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 5 ft. _Acerto:_ [FOR 1D12] de dano Cortante."],
+"Orc|actions|1": ["Azagaia", "_Jogada de Ataque Corpo a Corpo ou à Distância:_ [FOR ATQ], alcance 5 ft ou distância 30/120 ft. _Acerto:_ [FOR 1D6] de dano Perfurante."],
+
+"Gnoll|actions|0": ["Dilacerar", "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 5 ft. _Acerto:_ [FOR 1D6] de dano Perfurante."],
+"Gnoll|actions|1": ["Arco de Osso", "_Jogada de Ataque à Distância:_ [DES ATQ], distância 150/600 ft. _Acerto:_ [DES 1D10] de dano Perfurante."],
+"Gnoll|bonus_actions|0": ["Fúria Assassina", "Logo depois de causar dano a uma criatura que já esteja Sangrando, [MON] se move até metade do seu Deslocamento e faz um ataque de Dilacerar."],
+
+"Bugbear|special_abilities|0": ["Sequestro", "[MON] não gasta movimento extra para mover uma criatura que esteja agarrando."],
+"Bugbear|actions|0": ["Agarrar", "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 10 ft. _Acerto:_ [FOR 2D6] de dano de Concussão. Se o alvo for uma criatura Média ou menor, fica com a condição Agarrado (CD 12 para escapar)."],
+"Bugbear|actions|1": ["Martelo Leve", "_Jogada de Ataque Corpo a Corpo ou à Distância:_ [FOR ATQ] (com Vantagem se o alvo estiver Agarrado pelo bugbear), alcance 10 ft ou distância 20/60 ft. _Acerto:_ [FOR 3D4] de dano de Concussão."],
+
+"Carniçal|actions|0": ["Ataques Múltiplos", "[MON] faz dois ataques de Mordida."],
+"Carniçal|actions|1": ["Mordida", "_Jogada de Ataque Corpo a Corpo:_ [DES ATQ], alcance 5 ft. _Acerto:_ [DES 1D6] de dano Perfurante mais [1D6] de dano Necrótico."],
+"Carniçal|actions|2": ["Garra", "_Jogada de Ataque Corpo a Corpo:_ [DES ATQ], alcance 5 ft. _Acerto:_ [DES 1D4] de dano Cortante. Se o alvo for uma criatura que não seja Morto-Vivo nem elfo, sofre o efeito a seguir. _Salvaguarda de Constituição:_ CD 10. _Falha:_ o alvo fica com a condição Paralisado até o fim do próximo turno dele."],
+
+"Cubo Gelatinoso|special_abilities|0": ["Cubo de Gosma", "[MON] preenche todo o seu espaço e é transparente. Outras criaturas podem entrar nesse espaço, mas quem fizer isso sofre o Engolfar do cubo e tem Desvantagem na salvaguarda. Criaturas dentro do cubo têm Cobertura Total, e ele comporta uma criatura Grande ou até quatro Médias ou Pequenas ao mesmo tempo. Com uma ação, uma criatura a até 5 ft do cubo pode puxar uma criatura ou objeto de dentro dele passando num teste de Força (Atletismo) CD 12; quem puxa sofre [3D6] de dano Ácido."],
+"Cubo Gelatinoso|special_abilities|1": ["Transparente", "Mesmo à vista, uma criatura precisa passar num teste de Sabedoria (Percepção) CD 15 para notar o cubo se não o viu se mover ou agir."],
+"Cubo Gelatinoso|actions|0": ["Pseudópode", "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 5 ft. _Acerto:_ [FOR 3D6] de dano Ácido."],
+"Cubo Gelatinoso|actions|1": ["Engolfar", "[MON] se move até o seu Deslocamento sem provocar Ataques de Oportunidade. Ele pode atravessar o espaço de criaturas Grandes ou menores se tiver espaço dentro de si para contê-las (veja Cubo de Gosma). _Salvaguarda de Destreza:_ CD 12, cada criatura em cujo espaço o cubo entrar pela primeira vez neste movimento. _Falha:_ [3D6] de dano Ácido, e o alvo é engolfado. Um alvo engolfado está sufocando, não pode conjurar magias com componente Verbal, fica com a condição Contido e sofre [3D6] de dano Ácido no início de cada turno do cubo. Quando o cubo se move, o alvo engolfado vai junto. Ele pode tentar escapar usando uma ação para um teste de Força (Atletismo) CD 12; num sucesso, sai para o espaço desocupado mais próximo. _Sucesso:_ metade do dano, e o alvo vai para um espaço desocupado a até 5 ft do cubo. Se não houver espaço desocupado, o alvo falha na salvaguarda."],
+
+"Mímico|special_abilities|0": ["Adesivo (só na Forma de Objeto)", "[MON] gruda em tudo que o toca. Uma criatura Enorme ou menor grudada nele fica com a condição Agarrado (CD 13 para escapar). Testes de atributo para escapar desse agarrão têm Desvantagem."],
+"Mímico|actions|0": ["Mordida", "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ] (com Vantagem se o alvo estiver Agarrado pelo mímico), alcance 5 ft. _Acerto:_ [FOR 1D8] de dano Perfurante (ou [FOR 2D8] se o alvo estiver Agarrado pelo mímico) mais [1D8] de dano Ácido."],
+"Mímico|actions|1": ["Pseudópode", "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 5 ft. _Acerto:_ [FOR 1D8] de dano de Concussão mais [1D8] de dano Ácido. Se o alvo for uma criatura Grande ou menor, fica com a condição Agarrado (CD 13 para escapar). Testes de atributo para escapar desse agarrão têm Desvantagem."],
+"Mímico|bonus_actions|0": ["Mudar de Forma", "[MON] muda de forma para parecer um objeto Médio ou Pequeno, mantendo suas estatísticas, ou volta à sua verdadeira forma de bolha. Equipamento que estiver vestindo ou carregando não se transforma."],
+
+"Ogro|actions|0": ["Clava Grande", "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 5 ft. _Acerto:_ [FOR 2D8] de dano de Concussão."],
+"Ogro|actions|1": ["Azagaia", "_Jogada de Ataque Corpo a Corpo ou à Distância:_ [FOR ATQ], alcance 5 ft ou distância 30/120 ft. _Acerto:_ [FOR 2D6] de dano Perfurante."],
+
+"Owlbear|actions|0": ["Ataques Múltiplos", "[MON] faz dois ataques de Dilacerar."],
+"Owlbear|actions|1": ["Dilacerar", "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 5 ft. _Acerto:_ [FOR 2D8] de dano Cortante."],
+
+"Doppelganger|actions|0": ["Ataques Múltiplos", "[MON] faz dois ataques de Pancada e usa Semblante Perturbador, se disponível."],
+"Doppelganger|actions|1": ["Pancada", "_Jogada de Ataque Corpo a Corpo:_ [DES ATQ] (com Vantagem na primeira rodada de cada combate), alcance 5 ft. _Acerto:_ [DES 2D6] de dano de Concussão."],
+"Doppelganger|actions|2": ["Ler Pensamentos", "[MON] conjura _Detectar Pensamentos_, sem componentes e usando Carisma como atributo de conjuração (CD 12 para resistir)."],
+"Doppelganger|actions|3": ["Semblante Perturbador", "_Salvaguarda de Sabedoria:_ CD 12, cada criatura numa Emanação de 15 ft a partir do doppelganger que consiga vê-lo. _Falha:_ o alvo fica com a condição Amedrontado e repete a salvaguarda no fim de cada turno dele, encerrando o efeito num sucesso. Depois de 1 minuto, ele passa automaticamente."],
+"Doppelganger|bonus_actions|0": ["Mudar de Forma", "[MON] muda de forma para um Humanoide Médio ou Pequeno, ou volta à sua verdadeira forma. Suas estatísticas, exceto o tamanho, são as mesmas em todas as formas. Equipamento que estiver vestindo ou carregando não se transforma."],
+
+"Aparição|special_abilities|0": ["Movimento Incorpóreo", "[MON] pode atravessar outras criaturas e objetos como se fossem Terreno Difícil. Ela sofre [1D10] de dano de Energia se terminar o turno dentro de um objeto."],
+"Aparição|special_abilities|1": ["Sensibilidade à Luz Solar", "Sob a luz do sol, [MON] tem Desvantagem em testes de atributo e jogadas de ataque."],
+"Aparição|actions|0": ["Drenar Vida", "_Jogada de Ataque Corpo a Corpo:_ [DES ATQ], alcance 5 ft. _Acerto:_ [DES 4D8] de dano Necrótico. Se o alvo for uma criatura, seus Pontos de Vida máximos diminuem numa quantidade igual ao dano sofrido."],
+"Aparição|actions|1": ["Criar Espectro", "[MON] escolhe um cadáver Humanoide a até 10 ft dela, morto há no máximo 1 minuto. O espírito do alvo se ergue como um Espectro no espaço do cadáver ou no espaço desocupado mais próximo, sob o controle da aparição. Ela pode controlar no máximo sete espectros ao mesmo tempo."],
+
+"Hidra|special_abilities|0": ["Prender a Respiração", "[MON] pode prender a respiração por 1 hora."],
+"Hidra|special_abilities|1": ["Múltiplas Cabeças", "[MON] tem cinco cabeças. Sempre que sofrer 25 ou mais de dano num único turno, uma das cabeças morre. A hidra morre se todas as cabeças morrerem. No fim de cada turno dela, se tiver ao menos uma cabeça viva, crescem duas cabeças para cada cabeça que morreu desde o último turno, a menos que tenha sofrido dano de Fogo desde o último turno. A hidra recupera 20 Pontos de Vida quando ganha cabeças novas."],
+"Hidra|special_abilities|2": ["Cabeças Reativas", "Para cada cabeça além da primeira, [MON] ganha uma Reação extra que só pode ser usada em Ataques de Oportunidade."],
+"Hidra|actions|0": ["Ataques Múltiplos", "[MON] faz tantos ataques de Mordida quanto o número de cabeças."],
+"Hidra|actions|1": ["Mordida", "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 10 ft. _Acerto:_ [FOR 1D10] de dano Perfurante."],
+
+"Vampiro|special_abilities|0": ["Resistência Lendária", "Se [MON] falhar numa salvaguarda, pode escolher passar nela."],
+"Vampiro|special_abilities|1": ["Fuga Enevoada", "Se [MON] cair a 0 Pontos de Vida fora do seu local de descanso, usa Mudar de Forma para virar névoa (sem gastar ação). Se não puder, é destruído. Com 0 Pontos de Vida na forma de névoa, não pode voltar à forma de vampiro e precisa chegar ao local de descanso em até 2 horas, ou é destruído. Lá, volta à forma de vampiro com a condição Paralisado até recuperar algum Ponto de Vida, e recupera 1 Ponto de Vida depois de passar 1 hora ali."],
+"Vampiro|special_abilities|2": ["Patas de Aranha", "[MON] pode escalar superfícies difíceis, inclusive de cabeça para baixo no teto, sem precisar de testes de atributo."],
+"Vampiro|special_abilities|3": ["Fraquezas de Vampiro", "[MON] tem as fraquezas a seguir."],
+"Vampiro|special_abilities|4": ["Proibição", "[MON] não pode entrar numa residência sem ser convidado por um morador."],
+"Vampiro|special_abilities|5": ["Água Corrente", "[MON] sofre 20 de dano Ácido se terminar o turno em água corrente."],
+"Vampiro|special_abilities|6": ["Estaca no Coração", "Se uma arma que causa dano Perfurante for cravada no coração do vampiro enquanto ele estiver Incapacitado no seu local de descanso, ele fica com a condição Paralisado até a arma ser removida."],
+"Vampiro|special_abilities|7": ["Luz Solar", "[MON] sofre 20 de dano Radiante se começar o turno sob a luz do sol. Sob a luz do sol, tem Desvantagem em jogadas de ataque e testes de atributo."],
+"Vampiro|actions|0": ["Ataques Múltiplos", "[MON] faz dois ataques de Golpe Sepulcral e usa Mordida."],
+"Vampiro|actions|1": ["Golpe Sepulcral", "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 5 ft. _Acerto:_ [FOR 1D8] de dano de Concussão mais [2D6] de dano Necrótico. Se o alvo for uma criatura Grande ou menor, fica com a condição Agarrado (CD 14 para escapar) por uma das duas mãos."],
+"Vampiro|actions|2": ["Mordida", "_Salvaguarda de Constituição:_ CD 17, uma criatura a até 5 ft que esteja disposta ou com a condição Agarrado, Incapacitado ou Contido. _Falha:_ [FOR 1D4] de dano Perfurante mais [3D8] de dano Necrótico. Os Pontos de Vida máximos do alvo diminuem numa quantidade igual ao dano Necrótico sofrido, e o vampiro recupera essa mesma quantidade de Pontos de Vida. Um Humanoide reduzido a 0 Pontos de Vida por esse dano e depois enterrado se ergue no pôr do sol seguinte como uma Cria Vampírica sob o controle do vampiro."],
+"Vampiro|bonus_actions|0": ["Enfeitiçar", "[MON] conjura _Enfeitiçar Pessoa_, sem componentes e usando Carisma como atributo de conjuração (CD 17 para resistir), com duração de 24 horas. O alvo Enfeitiçado aceita de bom grado a Mordida do vampiro, e o dano dela não encerra a magia. Quando a magia termina, o alvo não sabe que foi Enfeitiçado."],
+"Vampiro|bonus_actions|1": ["Mudar de Forma", "Se não estiver sob a luz do sol nem em água corrente, [MON] se transforma num morcego Miúdo (Deslocamento 5 ft, Voo 30 ft) ou numa nuvem de névoa Média (Deslocamento 5 ft, Voo 20 ft, pairar), ou volta à forma de vampiro. O que estiver vestindo se transforma junto. Como morcego, não pode falar; suas estatísticas, exceto tamanho e Deslocamento, não mudam. Como névoa, não pode realizar ações, falar nem manipular objetos; não tem peso, pode entrar no espaço de um inimigo e parar ali, e passa por qualquer espaço por onde passe ar, mas não por líquidos. Tem Resistência a todo dano, menos o da luz do sol."],
+"Vampiro|legendary_actions|0": ["Seduzir", "[MON] conjura _Comando_, sem componentes e usando Carisma como atributo de conjuração (CD 17 para resistir). Não pode usar esta ação de novo até o início do próximo turno dele."],
+"Vampiro|legendary_actions|1": ["Golpe Imortal", "[MON] se move até metade do seu Deslocamento e faz um ataque de Golpe Sepulcral."],
+
+"Dragão Vermelho Adulto|special_abilities|0": ["Resistência Lendária", "Se [MON] falhar numa salvaguarda, pode escolher passar nela."],
+"Dragão Vermelho Adulto|actions|0": ["Ataques Múltiplos", "[MON] faz três ataques de Dilacerar. Pode trocar um ataque por usar Conjuração para lançar _Raio Ardente_."],
+"Dragão Vermelho Adulto|actions|1": ["Dilacerar", "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 10 ft. _Acerto:_ [FOR 1D10] de dano Cortante mais [2D4] de dano de Fogo."],
+"Dragão Vermelho Adulto|actions|2": ["Sopro de Fogo", "_Salvaguarda de Destreza:_ CD 21, cada criatura num Cone de 60 ft. _Falha:_ [17D6] de dano de Fogo. _Sucesso:_ metade do dano."],
+"Dragão Vermelho Adulto|actions|3": ["Conjuração", "[MON] conjura uma das magias a seguir, sem componentes Materiais e usando Carisma como atributo de conjuração (CD 20 para resistir, +12 para acertar com ataques mágicos):\n**À vontade:** _Comando_, _Detectar Magia_, _Raio Ardente_\n**1/dia:** _Bola de Fogo_"],
+"Dragão Vermelho Adulto|legendary_actions|0": ["Presença Imperiosa", "[MON] usa Conjuração para lançar _Comando_ (versão de 2º círculo). Não pode usar esta ação de novo até o início do próximo turno dele."],
+"Dragão Vermelho Adulto|legendary_actions|1": ["Raios Flamejantes", "[MON] usa Conjuração para lançar _Raio Ardente_. Não pode usar esta ação de novo até o início do próximo turno dele."],
+"Dragão Vermelho Adulto|legendary_actions|2": ["Bote", "[MON] se move até metade do seu Deslocamento e faz um ataque de Dilacerar."],
+
+"Lich|special_abilities|0": ["Resistência Lendária", "Se [MON] falhar numa salvaguarda, pode escolher passar nela."],
+"Lich|special_abilities|1": ["Filactério", "Se for destruído, [MON] se refaz em 1d10 dias se tiver um filactério, voltando com todos os Pontos de Vida. O novo corpo aparece num espaço desocupado dentro do covil do lich."],
+"Lich|actions|0": ["Ataques Múltiplos", "[MON] faz três ataques, usando Explosão Sobrenatural ou Toque Paralisante em qualquer combinação."],
+"Lich|actions|1": ["Explosão Sobrenatural", "_Jogada de Ataque Corpo a Corpo ou à Distância:_ [INT ATQ], alcance 5 ft ou distância 120 ft. _Acerto:_ [INT 4D12] de dano de Energia."],
+"Lich|actions|2": ["Toque Paralisante", "_Jogada de Ataque Corpo a Corpo:_ [INT ATQ], alcance 5 ft. _Acerto:_ [INT 3D6] de dano de Frio, e o alvo fica com a condição Paralisado até o início do próximo turno do lich."],
+"Lich|actions|3": ["Conjuração", "[MON] conjura uma das magias a seguir, usando Inteligência como atributo de conjuração (CD 20 para resistir):\n**À vontade:** _Detectar Magia_, _Detectar Pensamentos_, _Dissipar Magia_, _Bola de Fogo_ (versão de 5º círculo), _Invisibilidade_, _Relâmpago_ (versão de 5º círculo), _Mãos Mágicas_, _Prestidigitação_\n**2/dia cada:** _Animar Mortos_, _Porta Dimensional_, _Viagem Planar_\n**1/dia cada:** _Corrente de Relâmpagos_, _Dedo da Morte_, _Palavra de Poder: Matar_, _Vidência_"],
+"Lich|reactions|0": ["Magia Protetora", "[MON] conjura _Contramágica_ ou _Escudo Arcano_ em resposta ao gatilho da magia, usando o mesmo atributo de Conjuração."],
+"Lich|legendary_actions|0": ["Teleporte Mortal", "[MON] se teleporta até 60 ft para um espaço desocupado que consiga ver, e cada criatura a até 10 ft do espaço que ele deixou sofre [2D10] de dano Necrótico."],
+"Lich|legendary_actions|1": ["Interromper a Vida", "_Salvaguarda de Constituição:_ CD 20, cada criatura que não seja Morto-Vivo numa Emanação de 20 ft a partir do lich. _Falha:_ [9D6] de dano Necrótico. _Sucesso:_ metade do dano. _Falha ou Sucesso:_ o lich não pode usar esta ação de novo até o início do próximo turno dele."],
+"Lich|legendary_actions|2": ["Olhar Aterrorizante", "[MON] conjura _Medo_, usando o mesmo atributo de Conjuração. Não pode usar esta ação de novo até o início do próximo turno dele."],
+
+"Tarrasque|special_abilities|0": ["Resistência Lendária", "Se [MON] falhar numa salvaguarda, pode escolher passar nela."],
+"Tarrasque|special_abilities|1": ["Resistência à Magia", "[MON] tem Vantagem em salvaguardas contra magias e outros efeitos mágicos."],
+"Tarrasque|special_abilities|2": ["Carapaça Refletora", "Se [MON] for alvo de _Mísseis Mágicos_ ou de uma magia que exija jogada de ataque à distância, role 1d6. Com 1–5, a tarrasque não é afetada. Com 6, não é afetada e reflete a magia, tornando o conjurador o alvo."],
+"Tarrasque|special_abilities|3": ["Monstro de Cerco", "[MON] causa dano dobrado a objetos e estruturas."],
+"Tarrasque|actions|0": ["Ataques Múltiplos", "[MON] faz um ataque de Mordida e outros três ataques, usando Garra ou Cauda em qualquer combinação."],
+"Tarrasque|actions|1": ["Mordida", "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 15 ft. _Acerto:_ [FOR 4D12] de dano Perfurante, e o alvo fica com a condição Agarrado (CD 20 para escapar). Até o agarrão acabar, o alvo fica com a condição Contido e não pode se teleportar."],
+"Tarrasque|actions|2": ["Garra", "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 15 ft. _Acerto:_ [FOR 4D8] de dano Cortante."],
+"Tarrasque|actions|3": ["Cauda", "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 30 ft. _Acerto:_ [FOR 3D8] de dano de Concussão. Se o alvo for uma criatura Enorme ou menor, fica com a condição Caído."],
+"Tarrasque|actions|4": ["Rugido Trovejante", "_Salvaguarda de Constituição:_ CD 27, cada criatura e cada objeto que não esteja sendo vestido ou carregado num Cone de 150 ft. _Falha:_ [12D12] de dano Trovejante, e o alvo fica com as condições Surdo e Amedrontado até o fim do próximo turno dele. _Sucesso:_ só metade do dano."],
+"Tarrasque|bonus_actions|0": ["Engolir", "_Salvaguarda de Força:_ CD 27, uma criatura Grande ou menor Agarrada pela tarrasque (ela pode ter até seis criaturas engolidas ao mesmo tempo). _Falha:_ o alvo é engolido e a condição Agarrado termina. Uma criatura engolida fica com as condições Cego e Contido, não pode se teleportar, tem Cobertura Total contra ataques e efeitos de fora da tarrasque e sofre [16D6] de dano Ácido no início de cada turno dela. Se a tarrasque sofrer 60 ou mais de dano num único turno vindo de uma criatura dentro dela, precisa passar numa salvaguarda de Constituição CD 20 no fim desse turno ou regurgita todas as criaturas engolidas, que caem a até 10 ft dela com a condição Caído. Se a tarrasque morrer, as criaturas engolidas perdem a condição Contido e podem sair do cadáver gastando 20 ft de movimento, saindo Caídas."],
+"Tarrasque|legendary_actions|0": ["Investida", "[MON] se move até metade do seu Deslocamento e faz um ataque de Garra ou de Cauda."],
+"Tarrasque|legendary_actions|1": ["Passos que Abalam o Mundo", "[MON] se move até o seu Deslocamento. No fim do movimento, cria uma onda de choque instantânea numa Emanação de 60 ft a partir de si. Criaturas na área perdem a Concentração e, se forem Médias ou menores, ficam com a condição Caído. Não pode usar esta ação de novo até o início do próximo turno dela."],
+
+"Acólito|actions|0": ["Maça", "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 5 ft. _Acerto:_ [FOR 1D6] de dano de Concussão mais [1D4] de dano Radiante."],
+"Acólito|actions|1": ["Chama Radiante", "_Jogada de Ataque à Distância:_ [SAB ATQ], distância 60 ft. _Acerto:_ [2D6] de dano Radiante."],
+"Acólito|actions|2": ["Conjuração", "[MON] conjura uma das magias a seguir, usando Sabedoria como atributo de conjuração:\n**À vontade:** _Luz_, _Taumaturgia_"],
+"Acólito|bonus_actions|0": ["Auxílio Divino", "[MON] conjura _Bênção_, _Palavra Curativa_ ou _Santuário_, usando o mesmo atributo de Conjuração."],
+
+"Assassino|special_abilities|0": ["Evasão", "Se [MON] for alvo de um efeito que permite uma salvaguarda de Destreza para sofrer só metade do dano, em vez disso não sofre dano num sucesso e só metade numa falha. Não pode usar este traço se estiver Incapacitado."],
+"Assassino|actions|0": ["Ataques Múltiplos", "[MON] faz três ataques, usando Espada Curta ou Besta Leve em qualquer combinação."],
+"Assassino|actions|1": ["Espada Curta", "_Jogada de Ataque Corpo a Corpo:_ [DES ATQ], alcance 5 ft. _Acerto:_ [DES 1D6] de dano Perfurante mais [5D6] de dano de Veneno, e o alvo fica com a condição Envenenado até o início do próximo turno do assassino."],
+"Assassino|actions|2": ["Besta Leve", "_Jogada de Ataque à Distância:_ [DES ATQ], distância 80/320 ft. _Acerto:_ [DES 1D8] de dano Perfurante mais [6D6] de dano de Veneno."],
+"Assassino|bonus_actions|0": ["Ação Ardilosa", "[MON] realiza a ação Disparada, Desengajar ou Esconder."],
+
+"Bandido|actions|0": ["Cimitarra", "_Jogada de Ataque Corpo a Corpo:_ [DES ATQ], alcance 5 ft. _Acerto:_ [DES 1D6] de dano Cortante."],
+"Bandido|actions|1": ["Besta Leve", "_Jogada de Ataque à Distância:_ [DES ATQ], distância 80/320 ft. _Acerto:_ [DES 1D8] de dano Perfurante."],
+
+"Capitão Bandido|actions|0": ["Ataques Múltiplos", "[MON] faz dois ataques, usando Cimitarra e Pistola em qualquer combinação."],
+"Capitão Bandido|actions|1": ["Cimitarra", "_Jogada de Ataque Corpo a Corpo:_ [DES ATQ], alcance 5 ft. _Acerto:_ [DES 1D6] de dano Cortante."],
+"Capitão Bandido|actions|2": ["Pistola", "_Jogada de Ataque à Distância:_ [DES ATQ], distância 30/90 ft. _Acerto:_ [DES 1D10] de dano Perfurante."],
+"Capitão Bandido|reactions|0": ["Aparar", "_Gatilho:_ [MON] é atingido por uma jogada de ataque corpo a corpo enquanto segura uma arma. _Resposta:_ soma 2 à CA contra esse ataque, o que pode fazê-lo errar."],
+
+"Berserker|special_abilities|0": ["Frenesi Sangrento", "Enquanto estiver Sangrando, [MON] tem Vantagem em jogadas de ataque e salvaguardas."],
+"Berserker|actions|0": ["Machado Grande", "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 5 ft. _Acerto:_ [FOR 1D12] de dano Cortante."],
+
+"Cavaleiro|actions|0": ["Ataques Múltiplos", "[MON] faz dois ataques, usando Espada Grande ou Besta Pesada em qualquer combinação."],
+"Cavaleiro|actions|1": ["Espada Grande", "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 5 ft. _Acerto:_ [FOR 2D6] de dano Cortante mais [1D8] de dano Radiante."],
+"Cavaleiro|actions|2": ["Besta Pesada", "_Jogada de Ataque à Distância:_ [DES ATQ], distância 100/400 ft. _Acerto:_ [2D10] de dano Perfurante mais [1D8] de dano Radiante."],
+"Cavaleiro|reactions|0": ["Aparar", "_Gatilho:_ [MON] é atingido por uma jogada de ataque corpo a corpo enquanto segura uma arma. _Resposta:_ soma 2 à CA contra esse ataque, o que pode fazê-lo errar."],
+
+"Cultista|actions|0": ["Foice Ritual", "_Jogada de Ataque Corpo a Corpo:_ [DES ATQ], alcance 5 ft. _Acerto:_ [DES 1D4] de dano Cortante mais 1 de dano Necrótico."],
+
+"Druida|actions|0": ["Ataques Múltiplos", "[MON] faz dois ataques, usando Cajado de Vinhas ou Fogo-Fátuo Verdejante em qualquer combinação."],
+"Druida|actions|1": ["Cajado de Vinhas", "_Jogada de Ataque Corpo a Corpo:_ [SAB ATQ], alcance 5 ft. _Acerto:_ [SAB 1D8] de dano de Concussão mais [1D4] de dano de Veneno."],
+"Druida|actions|2": ["Fogo-Fátuo Verdejante", "_Jogada de Ataque à Distância:_ [SAB ATQ], distância 90 ft. _Acerto:_ [3D6] de dano Radiante."],
+"Druida|actions|3": ["Conjuração", "[MON] conjura uma das magias a seguir, usando Sabedoria como atributo de conjuração (CD 13 para resistir):\n**À vontade:** _Arte Druídica_, _Falar com Animais_\n**2/dia cada:** _Constrição_, _Onda Trovejante_\n**1/dia cada:** _Mensageiro Animal_, _Passos Longos_, _Raio Lunar_"],
+
+"Guarda|actions|0": ["Lança", "_Jogada de Ataque Corpo a Corpo ou à Distância:_ [FOR ATQ], alcance 5 ft ou distância 20/60 ft. _Acerto:_ [FOR 1D6] de dano Perfurante."],
+
+"Mago|actions|0": ["Ataques Múltiplos", "[MON] faz três ataques de Explosão Arcana."],
+"Mago|actions|1": ["Explosão Arcana", "_Jogada de Ataque Corpo a Corpo ou à Distância:_ [INT ATQ], alcance 5 ft ou distância 120 ft. _Acerto:_ [INT 3D8] de dano de Energia."],
+"Mago|actions|2": ["Conjuração", "[MON] conjura uma das magias a seguir, usando Inteligência como atributo de conjuração (CD 14 para resistir):\n**À vontade:** _Detectar Magia_, _Luz_, _Armadura Arcana_, _Mãos Mágicas_, _Prestidigitação_\n**2/dia cada:** _Bola de Fogo_, _Invisibilidade_\n**1/dia cada:** _Cone de Frio_, _Voo_"],
+"Mago|bonus_actions|0": ["Passo Nebuloso", "[MON] conjura _Passo Nebuloso_, usando o mesmo atributo de Conjuração."],
+"Mago|reactions|0": ["Magia Protetora", "[MON] conjura _Contramágica_ ou _Escudo Arcano_ em resposta ao gatilho da magia, usando o mesmo atributo de Conjuração."],
+
+"Nobre|actions|0": ["Rapieira", "_Jogada de Ataque Corpo a Corpo:_ [DES ATQ], alcance 5 ft. _Acerto:_ [DES 1D8] de dano Perfurante."],
+"Nobre|reactions|0": ["Aparar", "_Gatilho:_ [MON] é atingido por uma jogada de ataque corpo a corpo enquanto segura uma arma. _Resposta:_ soma 2 à CA contra esse ataque, o que pode fazê-lo errar."],
+
+"Plebeu|special_abilities|0": ["Treinamento", "[MON] é proficiente numa perícia à escolha do mestre e tem Vantagem nos testes de atributo que usam essa perícia."],
+"Plebeu|actions|0": ["Clava", "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 5 ft. _Acerto:_ [1D4] de dano de Concussão."],
+
+"Sacerdote|actions|0": ["Ataques Múltiplos", "[MON] faz dois ataques, usando Maça ou Chama Radiante em qualquer combinação."],
+"Sacerdote|actions|1": ["Maça", "_Jogada de Ataque Corpo a Corpo:_ [FOR ATQ], alcance 5 ft. _Acerto:_ [FOR 1D6] de dano de Concussão mais [2D4] de dano Radiante."],
+"Sacerdote|actions|2": ["Chama Radiante", "_Jogada de Ataque à Distância:_ [SAB ATQ], distância 60 ft. _Acerto:_ [2D10] de dano Radiante."],
+"Sacerdote|actions|3": ["Conjuração", "[MON] conjura uma das magias a seguir, usando Sabedoria como atributo de conjuração (CD 13 para resistir):\n**À vontade:** _Luz_, _Taumaturgia_\n**1/dia:** _Guardiões Espirituais_"],
+"Sacerdote|bonus_actions|0": ["Auxílio Divino", "[MON] conjura _Bênção_, _Dissipar Magia_, _Palavra Curativa_ ou _Restauração Menor_, usando o mesmo atributo de Conjuração."]
+}

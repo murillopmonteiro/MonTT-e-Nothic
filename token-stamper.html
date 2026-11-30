@@ -1,0 +1,361 @@
+<title>Token Stamper</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+/* Layout: battle-grid preview on the left, a narrow forge panel of controls on the right; stacks on phones */
+:root {
+  --bg: #1b1d22; --panel: #24272e; --line: #383c46; --fg: #e9e4d8; --muted: #a29d91;
+  --accent: #d6a24a; --accent-fg: #1b1408; --grid: rgba(233,228,216,.07); --felt: #2a3a33;
+  --display: "Cinzel", "Trajan Pro", Georgia, serif;
+  --body: "Alegreya Sans", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg: #efe9dc; --panel: #f8f4ea; --line: #d6cdb9; --fg: #26221b; --muted: #6d6556;
+  --accent: #9c6a17; --accent-fg: #fff8ea; --grid: rgba(38,34,27,.10); --felt: #c9d3c3; color-scheme: light } }
+:root[data-theme="light"] {
+  --bg: #efe9dc; --panel: #f8f4ea; --line: #d6cdb9; --fg: #26221b; --muted: #6d6556;
+  --accent: #9c6a17; --accent-fg: #fff8ea; --grid: rgba(38,34,27,.10); --felt: #c9d3c3; color-scheme: light }
+
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 16px; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 28px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 20px; }
+h1 { font-family: var(--display); font-weight: 800; font-size: clamp(1.6rem, 4vw, 2.2rem); letter-spacing: .04em; margin: 0; text-wrap: balance; }
+header p { margin: 0; color: var(--muted); }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+@media (max-width: 820px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+
+.table { position: relative; border-radius: 14px; border: 1px solid var(--line); overflow: hidden;
+  background-color: var(--felt);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 64px 64px; background-position: center center;
+  display: grid; place-items: center; padding: 28px 16px 44px; }
+.table.drop { outline: 3px dashed var(--accent); outline-offset: -10px; }
+#stage { width: min(100%, 448px); aspect-ratio: 1; max-width: 100%; cursor: grab; touch-action: none;
+  filter: drop-shadow(0 10px 14px rgba(0,0,0,.45)); }
+#stage:active { cursor: grabbing; }
+.scale { position: absolute; left: 14px; bottom: 12px; font-size: .78rem; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+.hint { position: absolute; right: 14px; bottom: 12px; font-size: .78rem; color: var(--muted); }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; gap: 18px; }
+.group { display: grid; gap: 8px; }
+.group > .label { font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.frames { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.frame-btn { border: 2px solid transparent; background: none; padding: 4px; border-radius: 10px; cursor: pointer; display: grid; gap: 2px; justify-items: center; color: var(--fg); font: inherit; font-size: .72rem; }
+.frame-btn canvas { width: 44px; height: 44px; }
+.frame-btn[aria-pressed="true"] { border-color: var(--accent); }
+.frame-btn:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type="range"] { flex: 1; min-width: 0; accent-color: var(--accent); }
+input[type="color"] { width: 40px; height: 32px; border: 1px solid var(--line); border-radius: 6px; background: none; padding: 2px; }
+input[type="text"], select { flex: 1; min-width: 0; font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+.val { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .85rem; width: 3.2em; text-align: right; }
+button.btn { font: inherit; font-weight: 700; border-radius: 8px; padding: 9px 14px; cursor: pointer; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+button.btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-family: var(--display); letter-spacing: .05em; }
+button.btn.grow { flex: 1; }
+.file-btn { position: relative; overflow: hidden; }
+.file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+#status { font-size: .85rem; color: var(--muted); min-height: 1.2em; margin: 0; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Token Stamper</h1>
+    <p>Escolha a imagem, enquadre, aplique a moldura e leve para a mesa.</p>
+  </header>
+
+  <div class="grid">
+    <div class="table" id="table">
+      <canvas id="stage" width="896" height="896" aria-label="Pré-visualização do token. Arraste para mover a imagem, use a roda do mouse para zoom."></canvas>
+      <span class="scale">1 quadrado = 1,5 m</span>
+      <span class="hint">Arraste · roda = zoom · solte ou cole uma imagem</span>
+    </div>
+
+    <div class="panel">
+      <div class="group">
+        <span class="label">Imagem</span>
+        <div class="row">
+          <label class="btn file-btn grow" style="text-align:center;font-weight:700">Escolher imagem
+            <input type="file" id="file" accept="image/*">
+          </label>
+          <button class="btn" id="fit" type="button">Centralizar</button>
+        </div>
+        <p id="status">Imagem de exemplo. Envie a sua, arraste para cá ou cole (Ctrl+V).</p>
+      </div>
+
+      <div class="group">
+        <span class="label">Enquadramento</span>
+        <div class="row"><label for="zoom" style="width:4.2em">Zoom</label><input type="range" id="zoom" min="0.3" max="4" step="0.01" value="1"><span class="val" id="zoomV">100%</span></div>
+        <div class="row"><label for="rot" style="width:4.2em">Girar</label><input type="range" id="rot" min="-180" max="180" step="1" value="0"><span class="val" id="rotV">0°</span></div>
+        <div class="row"><label for="bgc" style="width:4.2em">Fundo</label><input type="color" id="bgc" value="#20242b"><span style="color:var(--muted);font-size:.85rem">atrás de PNGs transparentes</span></div>
+      </div>
+
+      <div class="group">
+        <span class="label">Moldura</span>
+        <div class="frames" id="frames"></div>
+        <div class="row"><label for="ringc" style="width:4.2em">Cor</label><input type="color" id="ringc" value="#7a4fd1"><span style="color:var(--muted);font-size:.85rem">usada na moldura “Própria”</span></div>
+        <div class="row"><label for="thick" style="width:4.2em">Largura</label><input type="range" id="thick" min="0.05" max="0.22" step="0.005" value="0.11"><span class="val" id="thickV">11%</span></div>
+      </div>
+
+      <div class="group">
+        <span class="label">Plaqueta de nome</span>
+        <input type="text" id="name" maxlength="24" placeholder="ex.: Goblin 3, Thalia" autocomplete="off">
+      </div>
+
+      <div class="group">
+        <span class="label">Exportar</span>
+        <div class="row">
+          <select id="size" aria-label="Tamanho do PNG">
+            <option value="256">256 px (Roll20, Owlbear)</option>
+            <option value="512" selected>512 px (Foundry)</option>
+            <option value="1024">1024 px (impressão)</option>
+          </select>
+        </div>
+        <div class="row">
+          <button class="btn primary grow" id="save" type="button" hidden>Baixar PNG</button>
+          <button class="btn grow" id="copy" type="button">Copiar imagem</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const FRAMES = [
+  { id: "gold",   name: "Ouro",    c: ["#fff1b8", "#d4a53c", "#6e4a10"], deco: "gems",   gem: "#c4243a" },
+  { id: "silver", name: "Prata",   c: ["#ffffff", "#aeb6c2", "#4b5260"], deco: "gems",   gem: "#2f6fd6" },
+  { id: "bronze", name: "Bronze",  c: ["#f6c39a", "#a8632f", "#4a2410"], deco: "rivets" },
+  { id: "iron",   name: "Ferro",   c: ["#c9ccd1", "#5d6168", "#1e2024"], deco: "rivets" },
+  { id: "wood",   name: "Madeira", c: ["#d9a670", "#8a5a2b", "#3c230d"], deco: "grain" },
+  { id: "blood",  name: "Inimigo", c: ["#ff9a8c", "#a8161f", "#3d0508"], deco: "spikes" },
+  { id: "arcane", name: "Arcano",  c: ["#d9c8ff", "#5b3bb5", "#1a0f3d"], deco: "runes" },
+  { id: "custom", name: "Própria", c: null, deco: "none" },
+];
+const S = { img: null, zoom: 1, rot: 0, ox: 0, oy: 0, frame: "gold", thick: 0.11, bg: "#20242b", custom: "#7a4fd1", name: "" };
+const $ = id => document.getElementById(id);
+const stage = $("stage"), sctx = stage.getContext("2d");
+
+// --- color helpers for the custom ring ---
+function shade(hex, t) { // t>0 lighten toward white, t<0 darken toward black
+  const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  const f = v => Math.round(t > 0 ? v + (255 - v) * t : v * (1 + t));
+  return "#" + [f(r), f(g), f(b)].map(v => v.toString(16).padStart(2, "0")).join("");
+}
+const colorsOf = f => f.c || [shade(S.custom, .6), S.custom, shade(S.custom, -.65)];
+
+// --- the token renderer: everything scales from `size`, so preview and export match ---
+function drawToken(ctx, size, frame = FRAMES.find(f => f.id === S.frame), opts = S) {
+  const cx = size / 2, cy = size / 2, R = size / 2 * 0.97, w = R * opts.thick, r = R - w;
+  const [hi, mid, lo] = colorsOf(frame);
+  ctx.clearRect(0, 0, size, size);
+
+  // portrait
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, r + 1, 0, Math.PI * 2); ctx.clip();
+  ctx.fillStyle = opts.bg; ctx.fillRect(0, 0, size, size);
+  if (opts.img) {
+    const iw = opts.img.width, ih = opts.img.height, base = (2 * r) / Math.min(iw, ih), k = base * opts.zoom;
+    ctx.translate(cx + opts.ox * size, cy + opts.oy * size);
+    ctx.rotate(opts.rot * Math.PI / 180);
+    ctx.drawImage(opts.img, -iw * k / 2, -ih * k / 2, iw * k, ih * k);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  const vg = ctx.createRadialGradient(cx, cy, r * 0.72, cx, cy, r);
+  vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.45)");
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, size, size);
+  ctx.restore();
+
+  // ring body
+  const ring = () => { ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.arc(cx, cy, r, 0, Math.PI * 2, true); };
+  const lg = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+  lg.addColorStop(0, hi); lg.addColorStop(0.45, mid); lg.addColorStop(1, lo);
+  ring(); ctx.fillStyle = lg; ctx.fill();
+  if (ctx.createConicGradient) { // metallic sheen
+    const cg = ctx.createConicGradient(-Math.PI / 3, cx, cy);
+    [[0, .35], [.12, 0], [.3, .25], [.5, 0], [.62, .3], [.8, 0], [1, .35]].forEach(([p, a]) => cg.addColorStop(p, `rgba(255,255,255,${a})`));
+    ring(); ctx.fillStyle = cg; ctx.globalCompositeOperation = "overlay"; ctx.fill(); ctx.globalCompositeOperation = "source-over";
+  }
+  // bevel: light upper inner groove, dark edges
+  ctx.lineWidth = Math.max(1, w * 0.08);
+  ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.arc(cx, cy, R - w * 0.22, Math.PI * 0.9, Math.PI * 1.9); ctx.stroke();
+  ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.arc(cx, cy, r + w * 0.22, Math.PI * 1.9, Math.PI * 2.9); ctx.stroke();
+  ctx.lineWidth = Math.max(1, size * 0.006); ctx.strokeStyle = lo;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+
+  decorate(ctx, frame, cx, cy, R, w, r, hi, mid, lo, size);
+  if (opts.name) nameplate(ctx, opts.name, cx, cy, R, size, hi, mid, lo);
+}
+
+function decorate(ctx, f, cx, cy, R, w, r, hi, mid, lo, size) {
+  const m = r + w / 2, at = a => [cx + Math.cos(a) * m, cy + Math.sin(a) * m];
+  if (f.deco === "rivets" || f.deco === "gems") {
+    const n = f.deco === "rivets" ? 12 : 4, rad = w * (f.deco === "rivets" ? 0.17 : 0.3);
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + i * Math.PI * 2 / n, [x, y] = at(a);
+      const g = ctx.createRadialGradient(x - rad * .35, y - rad * .35, rad * .1, x, y, rad);
+      const base = f.deco === "gems" ? f.gem : mid;
+      g.addColorStop(0, f.deco === "gems" ? "#fff" : hi); g.addColorStop(.35, base); g.addColorStop(1, shade(base, -.6));
+      ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+      ctx.lineWidth = Math.max(1, rad * .18); ctx.strokeStyle = lo; ctx.stroke();
+    }
+  } else if (f.deco === "grain") {
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.arc(cx, cy, r, 0, Math.PI * 2, true); ctx.clip();
+    ctx.strokeStyle = "rgba(40,20,5,.35)"; ctx.lineWidth = Math.max(1, size * 0.003);
+    for (let i = 0; i < 9; i++) {
+      const rr = r + w * (0.12 + i * 0.09), a0 = i * 1.7, len = 1.2 + (i % 3) * 0.9;
+      ctx.beginPath(); ctx.arc(cx, cy, rr, a0, a0 + len); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, rr, a0 + Math.PI, a0 + Math.PI + len * .7); ctx.stroke();
+    }
+    ctx.restore();
+  } else if (f.deco === "spikes") {
+    ctx.fillStyle = lo;
+    for (let i = 0; i < 16; i++) {
+      const a = i * Math.PI / 8, s = w * 0.22;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * (R - w * .1), cy + Math.sin(a) * (R - w * .1));
+      ctx.lineTo(cx + Math.cos(a + .06) * (r + w * .25), cy + Math.sin(a + .06) * (r + w * .25));
+      ctx.lineTo(cx + Math.cos(a - .06) * (r + w * .25), cy + Math.sin(a - .06) * (r + w * .25));
+      ctx.closePath(); ctx.globalAlpha = .55; ctx.fill(); ctx.globalAlpha = 1;
+    }
+  } else if (f.deco === "runes") {
+    const glyphs = "ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ";
+    ctx.save(); ctx.fillStyle = hi; ctx.shadowColor = hi; ctx.shadowBlur = w * 0.35;
+    ctx.font = `${Math.round(w * 0.55)}px serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const n = 24;
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + i * Math.PI * 2 / n, [x, y] = at(a);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(a + Math.PI / 2); ctx.globalAlpha = .85;
+      ctx.fillText(glyphs[i % glyphs.length], 0, 0); ctx.restore();
+    }
+    ctx.restore();
+  }
+}
+
+function nameplate(ctx, text, cx, cy, R, size, hi, mid, lo) {
+  const fs = size * 0.072;
+  ctx.font = `800 ${fs}px Cinzel, Georgia, serif`;
+  const tw = Math.min(ctx.measureText(text).width, size * 0.8);
+  const bw = tw + size * 0.1, bh = fs * 1.55, x = cx - bw / 2, y = cy + R * 0.86 - bh / 2;
+  const g = ctx.createLinearGradient(0, y, 0, y + bh);
+  g.addColorStop(0, hi); g.addColorStop(.5, mid); g.addColorStop(1, lo);
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = size * 0.02; ctx.shadowOffsetY = size * 0.006;
+  ctx.beginPath(); ctx.roundRect(x, y, bw, bh, bh * 0.28); ctx.fillStyle = g; ctx.fill();
+  ctx.restore();
+  ctx.lineWidth = Math.max(1, size * 0.005); ctx.strokeStyle = lo; ctx.stroke();
+  ctx.fillStyle = "#fffaf0"; ctx.strokeStyle = "rgba(0,0,0,.7)"; ctx.lineWidth = Math.max(1, fs * 0.14);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+  ctx.strokeText(text, cx, y + bh / 2 + fs * 0.04, size * 0.8);
+  ctx.fillText(text, cx, y + bh / 2 + fs * 0.04, size * 0.8);
+}
+
+// --- sample portrait so the tool opens working ---
+function sampleImage() {
+  const c = document.createElement("canvas"); c.width = c.height = 600; const x = c.getContext("2d");
+  const g = x.createRadialGradient(300, 220, 40, 300, 300, 420); g.addColorStop(0, "#4b7a6e"); g.addColorStop(1, "#0f1d1c");
+  x.fillStyle = g; x.fillRect(0, 0, 600, 600);
+  x.fillStyle = "#151515";
+  x.beginPath(); x.moveTo(300, 120); x.bezierCurveTo(400, 130, 430, 260, 420, 330); x.lineTo(560, 600); x.lineTo(40, 600); x.lineTo(180, 330); x.bezierCurveTo(170, 260, 200, 130, 300, 120); x.fill();
+  x.fillStyle = "#050505"; x.beginPath(); x.ellipse(300, 290, 80, 100, 0, 0, Math.PI * 2); x.fill();
+  x.fillStyle = "#ffd36b"; x.shadowColor = "#ffb020"; x.shadowBlur = 25;
+  [262, 338].forEach(ex => { x.beginPath(); x.ellipse(ex, 285, 13, 7, 0, 0, Math.PI * 2); x.fill(); });
+  return c;
+}
+
+// --- UI wiring ---
+function render() { drawToken(sctx, stage.width); }
+function syncLabels() {
+  $("zoomV").textContent = Math.round(S.zoom * 100) + "%";
+  $("rotV").textContent = S.rot + "°";
+  $("thickV").textContent = Math.round(S.thick * 100) + "%";
+}
+function buildFrames() {
+  const box = $("frames"); box.textContent = "";
+  for (const f of FRAMES) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "frame-btn";
+    b.setAttribute("aria-pressed", f.id === S.frame); b.dataset.id = f.id;
+    const c = document.createElement("canvas"); c.width = c.height = 88;
+    drawToken(c.getContext("2d"), 88, f, { ...S, img: null, name: "", bg: "#2b2f37", thick: 0.22 });
+    const span = document.createElement("span"); span.textContent = f.name;
+    b.append(c, span);
+    b.onclick = () => { S.frame = f.id; box.querySelectorAll(".frame-btn").forEach(x => x.setAttribute("aria-pressed", x.dataset.id === f.id)); render(); };
+    box.append(b);
+  }
+}
+
+function loadFile(file) {
+  if (!file || !file.type.startsWith("image/")) { $("status").textContent = "Esse arquivo não é uma imagem. Use PNG, JPG ou WebP."; return; }
+  const url = URL.createObjectURL(file), im = new Image();
+  im.onload = () => {
+    S.img = im; S.zoom = 1; S.ox = S.oy = 0; S.rot = 0; $("zoom").value = 1; $("rot").value = 0; syncLabels(); render();
+    $("status").textContent = file.name || "Imagem colada";
+    if (!S.name && file.name) { /* leave name empty on purpose: user decides */ }
+  };
+  im.onerror = () => { $("status").textContent = "Não consegui abrir essa imagem. Tente outro arquivo."; };
+  im.src = url;
+}
+$("file").onchange = e => loadFile(e.target.files[0]);
+const table = $("table");
+table.addEventListener("dragover", e => { e.preventDefault(); table.classList.add("drop"); });
+table.addEventListener("dragleave", () => table.classList.remove("drop"));
+table.addEventListener("drop", e => { e.preventDefault(); table.classList.remove("drop"); loadFile(e.dataTransfer.files[0]); });
+document.addEventListener("paste", e => {
+  const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith("image/"));
+  if (item) loadFile(item.getAsFile());
+});
+
+// pan + zoom on the stage
+let drag = null;
+stage.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, ox: S.ox, oy: S.oy }; stage.setPointerCapture(e.pointerId); });
+stage.addEventListener("pointermove", e => {
+  if (!drag) return;
+  const w = stage.getBoundingClientRect().width;
+  S.ox = drag.ox + (e.clientX - drag.x) / w; S.oy = drag.oy + (e.clientY - drag.y) / w; render();
+});
+stage.addEventListener("pointerup", () => drag = null);
+stage.addEventListener("pointercancel", () => drag = null);
+stage.addEventListener("wheel", e => {
+  e.preventDefault();
+  S.zoom = Math.min(4, Math.max(0.3, S.zoom * (e.deltaY < 0 ? 1.06 : 1 / 1.06)));
+  $("zoom").value = S.zoom; syncLabels(); render();
+}, { passive: false });
+
+$("zoom").oninput = e => { S.zoom = +e.target.value; syncLabels(); render(); };
+$("rot").oninput = e => { S.rot = +e.target.value; syncLabels(); render(); };
+$("thick").oninput = e => { S.thick = +e.target.value; syncLabels(); render(); };
+$("bgc").oninput = e => { S.bg = e.target.value; render(); };
+$("ringc").oninput = e => { S.custom = e.target.value; if (S.frame === "custom") render(); buildFrames(); };
+$("name").oninput = e => { S.name = e.target.value.trim(); render(); };
+$("fit").onclick = () => { S.zoom = 1; S.ox = S.oy = 0; S.rot = 0; $("zoom").value = 1; $("rot").value = 0; syncLabels(); render(); };
+
+// export
+function exportBlob() {
+  const n = +$("size").value, c = document.createElement("canvas"); c.width = c.height = n;
+  drawToken(c.getContext("2d"), n);
+  return new Promise(res => c.toBlob(res, "image/png"));
+}
+const fileName = () => (S.name || "token").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + $("size").value + ".png";
+
+let downloads = null;
+window.claude?.use?.("downloads").then(d => { downloads = d; $("save").hidden = !d; }).catch(() => {});
+$("save").onclick = async () => {
+  if (!downloads) return;
+  try { await downloads.save({ filename: fileName(), data: await exportBlob() }); $("status").textContent = "Salvo: " + fileName(); }
+  catch (err) {
+    const msg = { declined: "Download cancelado.", rate_limited: "Aguarde um instante e tente de novo." }[err?.code];
+    $("status").textContent = msg || "Não deu para baixar aqui. Use Copiar imagem ou clique com o botão direito no token.";
+  }
+};
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.write([new ClipboardItem({ "image/png": exportBlob() })]); $("status").textContent = "Token copiado. Cole direto na sua VTT."; }
+  catch { $("status").textContent = "Este navegador não deixou copiar. Clique com o botão direito no token e use “Salvar imagem como”."; }
+};
+
+S.img = sampleImage();
+syncLabels(); buildFrames(); render();
+document.fonts?.load("800 40px Cinzel").then(render).catch(() => {});
+</script>

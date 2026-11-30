@@ -122,6 +122,7 @@ button,input,select{font:inherit;color:inherit}
 .seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:2px;gap:2px}
 .seg button{flex:1;border:0;background:transparent;border-radius:5px;padding:5px 6px;cursor:pointer;font-size:13.5px;color:var(--muted)}
 .seg button.on{background:var(--panel3);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.seg[data-seg="filtroPreset"]{flex-wrap:wrap}
 .field{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
 .field input,.field select{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 8px;color:var(--text);font-size:14.5px;width:100%}
 .field input:focus,.field select:focus{outline:none;border-color:var(--accent)}
@@ -205,6 +206,7 @@ button,input,select{font:inherit;color:inherit}
 
   <main class="stage" id="stage">
     <canvas id="cv" aria-label="Battle map canvas"></canvas>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="filtroMapa" color-interpolation-filters="sRGB"><feColorMatrix id="filtroMatriz" type="matrix"/></filter></svg>
     <div class="hud"><span class="chip" id="hudCell">—</span><span class="chip" id="hudInfo"></span></div>
     <div class="floors" id="floors" aria-label="Floors"></div>
     <div class="roompop" id="roomPop" role="dialog" aria-label="Room preview" hidden></div>
@@ -854,10 +856,32 @@ const PROPS = {
 const PROP_KEYS = Object.keys(PROPS);
 // A placed prop: {id, type, cx, cy (centre, in squares — free, not snapped), rot (deg), scale, flip, layer}.
 // type is a drawn prop key, or 'lib:…' for an image from the viewer's prop library.
-const LAYERS=[['Ground',0],['Standard',1],['Above walls',2]];
+const LAYERS=[['Ground',0],['Standard',1],['Above tokens',2]];   // 2: acima das paredes e, no Nothic, acima dos tokens (vai no topo)
 const propLayer=p=> p.layer ?? (PROPS[p.type] ? PROPS[p.type].layer : 1);
 // luz que o prop emite no Nothic (luz dinâmica): [brilhante, penumbra] em ft; tocha e fogueira já vêm acesas
 const PROP_LUZ={nenhuma:['Nenhuma'],vela:['Vela',5,5],tocha:['Tocha',20,20],fogueira:['Fogueira',20,20],lanterna:['Lanterna',30,30]};
+// sombra dos props da biblioteca: a sombra do próprio canvas, que segue a silhueta (o alfa) do PNG
+// a: para onde a sombra cai, em graus (0 = direita, 90 = baixo); d e b: distância e desfoque em quadrados; o: opacidade 0–1
+const SOMBRA_PADRAO={a:45,d:.12,b:.1,o:.45};
+const sombraDe=p=> p.sombra || map.sombra || SOMBRA_PADRAO;
+const normSombra=x=>({a:normDeg(+x.a||0),d:clamp(+x.d||0,0,2),b:clamp(+x.b||0,0,2),o:clamp(+x.o||0,0,1)});
+// filtro do mapa: o MESMO código no MonTT e no Nothic (page.filtro). Uma matriz de cor só (feColorMatrix), então o mapa
+// fica igual nos dois. Valores: brilho/contraste/saturação em % (100 = sem mudança), calor -100..100, sépia 0..100
+const FILTROS={normal:['Normal',{}],noite:['Noite',{brilho:55,contraste:110,saturacao:55,calor:-60}],entardecer:['Entardecer',{brilho:95,contraste:105,saturacao:115,calor:55}],
+  sepia:['Sépia',{contraste:95,sepia:80}],sombrio:['Sombrio',{brilho:75,contraste:125,saturacao:60}],inverno:['Inverno',{brilho:108,saturacao:70,calor:-35}],vivo:['Vivo',{contraste:110,saturacao:140}]};
+const FILTRO_CAMPOS=[['brilho','Brilho',0,200,100],['contraste','Contraste',0,200,100],['saturacao','Saturação',0,200,100],['calor','Calor',-100,100,0],['sepia','Sépia',0,100,0]];
+const filtroAtivo=f=> !!f && FILTRO_CAMPOS.some(([k,,,,d])=>f[k]!==undefined && +f[k]!==d);
+const filtroPreset=f=> Object.keys(FILTROS).find(k=>FILTRO_CAMPOS.every(([c,,,,d])=>+((f||{})[c]??d)===(FILTROS[k][1][c]??d))) || '';
+function matrizFiltro(f){
+  const k=(n,d)=>(+(f[n]??d))/100, s=k('saturacao',100), sp=k('sepia',0), t=k('calor',0), c=k('contraste',100), b=k('brilho',100);
+  const I=[[1,0,0,0],[0,1,0,0],[0,0,1,0]], mul=(A,B)=>A.map(r=>[0,1,2,3].map(j=>r[0]*B[0][j]+r[1]*B[1][j]+r[2]*B[2][j]+(j===3?r[3]:0)));
+  let M=[[.393,.769,.189,0],[.349,.686,.168,0],[.272,.534,.131,0]].map((r,i)=>r.map((v,j)=>I[i][j]+(v-I[i][j])*sp));   // sépia, como o CSS
+  M=mul([[.213+.787*s,.715-.715*s,.072-.072*s,0],[.213-.213*s,.715+.285*s,.072-.072*s,0],[.213-.213*s,.715-.715*s,.072+.928*s,0]],M);   // saturação
+  M=mul([[1+.2*t,0,0,0],[0,1+.03*t,0,0],[0,0,1-.2*t,0]],M);   // calor: mais vermelho e menos azul (ou o contrário)
+  M=mul([[c,0,0,.5-.5*c],[0,c,0,.5-.5*c],[0,0,c,.5-.5*c]],M);   // contraste em torno do cinza médio
+  M=mul([[b,0,0,0],[0,b,0,0],[0,0,b,0]],M);   // brilho
+  return [...M.flatMap(r=>[r[0],r[1],r[2],0,r[3]]),0,0,0,1,0].map(v=>+v.toFixed(4)).join(' ');
+}
 const propLuz=p=> p.luz || (p.type==='torch' ? 'tocha' : p.type==='campfire' ? 'fogueira' : 'nenhuma');
 const propSize=p=>{ if(PROPS[p.type]) return [1,1]; const m=PLIB.get(p.type)||propInfoCache[p.type]; return m ? [m.sw,m.sh] : [1,1]; };
 const propName=type=> PROPS[type] ? PROPS[type].name : ((PLIB.get(type)||propInfoCache[type]||{}).name || 'Missing prop');
@@ -888,6 +912,7 @@ function glow(c,rad,col){ const g=c.createRadialGradient(0,0,0,0,0,rad); g.addCo
 
 /* ---------- tokens ---------- */
 const KINDS = { hero:{name:'Player',ring:'#d9a441'}, npc:{name:'NPC',ring:'#9b87c9'}, ally:{name:'Ally',ring:'#5a9ad6'}, foe:{name:'Foe',ring:'#c23b2e'} };   // the Nothic shows these as tags
+// REGRA D&D: tamanhos de criatura (Tiny a Gargantuan) e quantos quadrados ocupam
 const SIZES = [ {k:.5,name:'Tiny',n:1,r:.3}, {k:1,name:'Small / Medium',n:1,r:.42}, {k:2,name:'Large',n:2,r:.9}, {k:3,name:'Huge',n:3,r:1.36}, {k:4,name:'Gargantuan',n:4,r:1.82} ];
 const COLORS = ['#b8433a','#c7792b','#c9a227','#5a8f3c','#2f7d7a','#3d6fb3','#6b4fa0','#a34d7c','#5b5550','#e8dfcc'];
 const sizeOf = t => SIZES.find(z=>z.k===t.size) || SIZES[1];
@@ -1010,7 +1035,7 @@ const serialize = () => { const texInfo={}, wallInfo={}; for(const t of TERRAIN)
 function normProps(list){
   return (list||[]).filter(p=>p && (PROPS[p.type] || (typeof p.type==='string' && p.type.startsWith('lib:')))).map(p=>{
     const q={ id:p.id||newId(), type:p.type, cx: p.cx ?? (p.x+.5), cy: p.cy ?? (p.y+.5), rot:+p.rot||0, scale:+p.scale||1 };   // older maps stored x,y squares
-    if(p.flip) q.flip=true; if(p.layer!==undefined) q.layer=p.layer; if(PROP_LUZ[p.luz]) q.luz=p.luz; if(p.link && p.link.to) q.link={to:p.link.to,pair:p.link.pair||null};
+    if(p.flip) q.flip=true; if(p.layer!==undefined) q.layer=p.layer; if(PROP_LUZ[p.luz]) q.luz=p.luz; if(p.sombra && typeof p.sombra==='object') q.sombra=normSombra(p.sombra); if(p.link && p.link.to) q.link={to:p.link.to,pair:p.link.pair||null};
     return q; }).filter(p=>isFinite(p.cx)&&isFinite(p.cy));
 }
 // fill in / repair one floor's fields against a blank of the right size
@@ -1123,6 +1148,7 @@ function blocked(x,y,dx,dy){
   if(dy===1) return map.hw[(y+1)*map.w+x]>0; return map.hw[y*map.w+x]>0;
 }
 function tokenAt(fx,fy){ for(let i=map.tokens.length-1;i>=0;i--){ const t=map.tokens[i], n=sizeOf(t).n; if(fx>=t.x&&fx<t.x+n&&fy>=t.y&&fy<t.y+n) return t; } return null; }
+// REGRA D&D: distância em pés (5 ft por quadrado e as três regras de diagonal)
 function distFt(dx,dy){
   dx=Math.abs(dx); dy=Math.abs(dy); const d=Math.min(dx,dy), st=Math.max(dx,dy)-d;
   if(settings.diag==='5') return Math.max(dx,dy)*FT;
@@ -1149,7 +1175,10 @@ function drawScene(c, s, opts={}){
   const props=propOrder();
   for(const p of props) if(propLayer(p)<2) drawProp(c,p,s,1);
   drawWalls(c,s);
-  for(const p of props) if(propLayer(p)>=2) drawProp(c,p,s,1);
+  if(!opts.mesa) for(const p of props) if(propLayer(p)>=2) drawProp(c,p,s,1);   // na mesa eles vão só no topo (senão a sombra dobra)
+  if(!opts.semFiltro && filtroAtivo(map.filtro)){   // o filtro pinta só o mapa (o Nothic também não filtra os tokens)
+    const fm=$('filtroMatriz'), v=matrizFiltro(map.filtro); if(fm.getAttribute('values')!==v) fm.setAttribute('values',v);
+    c.save(); c.setTransform(1,0,0,1,0,0); c.filter='url(#filtroMapa)'; c.globalCompositeOperation='copy'; c.drawImage(c.canvas,0,0); c.restore(); }
   // GM marks (room numbers, doors, encounter markers) never show in Player view
   if(settings.showLabels && settings.fogView!=='player' && (!opts.export || settings.exportLabels || opts.preview)){ drawLabels(c,s); drawStairBadges(c,s); }
   for(const t of map.tokens) drawToken(c,t,t.x,t.y,s,1, !opts.export && sel && sel.type==='token' && sel.id===t.id);
@@ -1191,10 +1220,13 @@ function drawStairBadges(c,s){
 function labelAt(fx,fy){ for(let i=map.labels.length-1;i>=0;i--){ const l=map.labels[i]; if(Math.hypot(l.x-fx,l.y-fy)<(l.kind==='room'?.45:.3)) return l; } return null; }
 function drawProp(c,p,s,alpha){
   const sc=p.scale||1;
-  c.save(); c.globalAlpha=alpha; c.translate(p.cx*s,p.cy*s); c.rotate((p.rot||0)*Math.PI/180); c.scale(p.flip?-sc:sc,sc);
+  c.save(); const T=c.getTransform(), px=Math.hypot(T.a,T.b)*s;   // pixels do canvas por quadrado: a sombra não segue a transformação
+  c.globalAlpha=alpha; c.translate(p.cx*s,p.cy*s); c.rotate((p.rot||0)*Math.PI/180); c.scale(p.flip?-sc:sc,sc);
   if(PROPS[p.type]){ c.scale(s,s); let seed=7; for(const ch of (p.id||'x')) seed=seed*31+ch.charCodeAt(0)|0; PROPS[p.type].draw(c,k=>rng(seed,k,7)); }
   else { const [w,h]=propSize(p), img=propImg(p.type);
-    if(img) c.drawImage(img,-w/2*s,-h/2*s,w*s,h*s);
+    if(img){ const sh=sombraDe(p);
+      if(sh.o>0){ const r=sh.a*Math.PI/180; c.shadowColor=`rgba(0,0,0,${sh.o})`; c.shadowOffsetX=Math.cos(r)*sh.d*px; c.shadowOffsetY=Math.sin(r)*sh.d*px; c.shadowBlur=sh.b*px; }
+      c.drawImage(img,-w/2*s,-h/2*s,w*s,h*s); }
     else { c.fillStyle='rgba(212,162,76,.12)'; c.strokeStyle='rgba(212,162,76,.6)'; c.lineWidth=2/sc; c.setLineDash([6/sc,4/sc]); c.fillRect(-w/2*s,-h/2*s,w*s,h*s); c.strokeRect(-w/2*s,-h/2*s,w*s,h*s); c.setLineDash([]); } }
   c.restore();
 }
@@ -1393,23 +1425,32 @@ function eraseAt(fx,fy){ const t=tokenAt(fx,fy); if(t){ map.tokens=map.tokens.fi
   const p=propAt(fx,fy); if(p){ map.props=map.props.filter(o=>o!==p); if(sel&&sel.id===p.id) sel=null; return 'prop'; }
   const e=nearestEdge(fx,fy); if(e && e.d<.22 && edgeGet(e)){ edgeSet(e,0); return 'edge'; } return null; }
 // one floor's fields at a new size: kept where they overlap, new area filled with terrain `fill`
-function resizeLevelData(o,ow,oh,w,h,fill=0){
-  const n=blankLevelData(w,h,fill);
-  for(let y=0;y<Math.min(h,oh);y++)for(let x=0;x<Math.min(w,ow);x++){ n.terrain[y*w+x]=o.terrain[y*ow+x]; n.fog[y*w+x]=o.fog[y*ow+x]; }
-  for(let y=0;y<=Math.min(h,oh);y++)for(let x=0;x<Math.min(w,ow);x++){ n.hw[y*w+x]=o.hw[y*ow+x]; n.hws[y*w+x]=o.hws[y*ow+x]; }
-  for(let y=0;y<Math.min(h,oh);y++)for(let x=0;x<=Math.min(w,ow);x++){ n.vw[y*(w+1)+x]=o.vw[y*(ow+1)+x]; n.vws[y*(w+1)+x]=o.vws[y*(ow+1)+x]; }
-  n.doors=Object.fromEntries(Object.entries(o.doors).filter(([k])=>{ const [e,x,y]=k.split(':'); return e==='h' ? (+x<w&&+y<=h) : (+x<=w&&+y<h); }));
-  n.props=o.props.filter(p=>p.cx<=w&&p.cy<=h); n.tokens=o.tokens.filter(t=>t.x+sizeOf(t).n<=w&&t.y+sizeOf(t).n<=h);
-  n.labels=o.labels.filter(l=>l.x<=w&&l.y<=h); n.dungeon=o.dungeon;
+// dx,dy: onde o canto do mapa antigo cai no novo (abrir espaço no topo = dy>0; tudo desce junto)
+function resizeLevelData(o,ow,oh,w,h,fill=0,dx=0,dy=0){
+  const n=blankLevelData(w,h,fill), dentro=(x,y,mw,mh)=>x>=0&&y>=0&&x<mw&&y<mh;
+  for(let y=0;y<oh;y++)for(let x=0;x<ow;x++){ const X=x+dx,Y=y+dy; if(dentro(X,Y,w,h)){ n.terrain[Y*w+X]=o.terrain[y*ow+x]; n.fog[Y*w+X]=o.fog[y*ow+x]; } }
+  for(let y=0;y<=oh;y++)for(let x=0;x<ow;x++){ const X=x+dx,Y=y+dy; if(dentro(X,Y,w,h+1)){ n.hw[Y*w+X]=o.hw[y*ow+x]; n.hws[Y*w+X]=o.hws[y*ow+x]; } }
+  for(let y=0;y<oh;y++)for(let x=0;x<=ow;x++){ const X=x+dx,Y=y+dy; if(dentro(X,Y,w+1,h)){ n.vw[Y*(w+1)+X]=o.vw[y*(ow+1)+x]; n.vws[Y*(w+1)+X]=o.vws[y*(ow+1)+x]; } }
+  n.doors={}; for(const [k,v] of Object.entries(o.doors)){ const [e,x,y]=k.split(':'), X=+x+dx, Y=+y+dy;
+    if(e==='h' ? dentro(X,Y,w,h+1) : dentro(X,Y,w+1,h)) n.doors[`${e}:${X}:${Y}`]=v; }
+  n.props=o.props.map(p=>({...p,cx:p.cx+dx,cy:p.cy+dy})).filter(p=>p.cx>=0&&p.cy>=0&&p.cx<=w&&p.cy<=h);
+  n.tokens=o.tokens.map(t=>({...t,x:t.x+dx,y:t.y+dy})).filter(t=>t.x>=0&&t.y>=0&&t.x+sizeOf(t).n<=w&&t.y+sizeOf(t).n<=h);
+  n.labels=o.labels.map(l=>({...l,x:l.x+dx,y:l.y+dy})).filter(l=>l.x>=0&&l.y>=0&&l.x<=w&&l.y<=h);
+  n.dungeon=o.dungeon&&(dx||dy) ? {...o.dungeon, rooms:o.dungeon.rooms.map(r=>({...r,x:r.x+dx,y:r.y+dy,box:[r.box[0]+dx,r.box[1]+dy,r.box[2]+dx,r.box[3]+dy],cells:r.cells.map((v,i)=>v+(i%2?dy:dx))}))} : o.dungeon;
   return n;
 }
-function resizeAllLevels(w,h,fill=0){
-  const cur=resizeLevelData(levelSnapshot(),map.w,map.h,w,h,fill);
-  for(const l of map.levels) if(l.data) l.data=resizeLevelData(l.data,map.w,map.h,w,h,fill);
+function resizeAllLevels(w,h,fill=0,dx=0,dy=0){
+  const cur=resizeLevelData(levelSnapshot(),map.w,map.h,w,h,fill,dx,dy);
+  for(const l of map.levels) if(l.data) l.data=resizeLevelData(l.data,map.w,map.h,w,h,fill,dx,dy);
   Object.assign(map,cur); map.w=w; map.h=h;
 }
 function resizeMap(w,h){ w=clamp(w|0,4,120); h=clamp(h|0,4,120); if(w===map.w&&h===map.h) return; pushUndo();
   resizeAllLevels(w,h,0); rebuildTerrain(); fit(); afterChange(true); }
+// abre n quadrados vazios de um lado; o que já existe (todos os andares) anda junto e nada se perde
+function addSpace(lado,n){ n=n|0; const hor=lado==='left'||lado==='right', w=map.w+(hor?n:0), h=map.h+(hor?0:n);
+  if(n<1||w>120||h>120){ toast('O mapa vai até 120 quadrados de cada lado'); return; } pushUndo(); sel=null;
+  resizeAllLevels(w,h,0,lado==='left'?n:0,lado==='top'?n:0); rebuildTerrain(); fit(); afterChange(true);
+  toast(`${n} ${n>1?'quadrados':'quadrado'} a mais (${{top:'em cima',bottom:'embaixo',left:'à esquerda',right:'à direita'}[lado]}) — Ctrl+Z desfaz`); }
 
 /* ---------- pointer input ---------- */
 const pointers=new Map(); let pinch=null;
@@ -1688,8 +1729,21 @@ function propEditor(o){
       <button class="btn" data-act="flipSel" title="Flip (X)">Flip</button><button class="btn" data-act="resetSel" title="Rotation 0°, scale 100%">Reset</button></div>
     <div class="stack" style="gap:6px"><span class="field">Draw order</span>${seg('propLayer',LAYERS.map(([l,v])=>[v,l]),ly)}</div>
     <div class="stack" style="gap:6px" title="Luz que este prop emite no Nothic, com a luz dinâmica ligada"><span class="field">Luz no Nothic</span>${seg('propLuz',Object.entries(PROP_LUZ).map(([k,[n]])=>[k,n]),propLuz(o))}</div>
+    ${PROPS[o.type]?'':sombraEditor(o)}
     <div class="btnrow"><button class="btn" data-act="frontSel">To front</button><button class="btn" data-act="backSel">To back</button><button class="btn" data-act="dupProp">Duplicate</button><button class="btn danger" data-act="delSel">Remove</button></div>`);
 }
+function sombraEditor(o){ const sh=sombraDe(o), r=(k,nome,min,max,v,un)=>`<label class="field"><span>${nome} <b>${v}${un}</b></span><input type="range" data-sombra="${k}" min="${min}" max="${max}" step="1" value="${v}"></label>`;
+  return `<div class="stack" style="gap:6px" title="Segue o contorno do PNG; vai junto para o Nothic"><span class="field">Sombra · ${o.sombra?'só deste prop':'padrão do mapa'}</span>
+    <div class="row">${r('a','Direção',0,359,Math.round(sh.a),'°')}${r('o','Opacidade',0,100,Math.round(sh.o*100),'%')}</div>
+    <div class="row">${r('d','Distância',0,100,Math.round(sh.d*100),'%')}${r('b','Desfoque',0,100,Math.round(sh.b*100),'%')}</div>
+    <div class="btnrow">${o.sombra?'<button class="btn" data-act="sombraPadrao">Voltar ao padrão</button><button class="btn" data-act="sombraMapa" title="Todo prop sem sombra própria passa a usar esta">Virar padrão do mapa</button>':''}</div></div>`; }
+function addSpaceRow(){ return `<div class="stack" style="gap:6px" title="Abre espaço vazio desse lado; o mapa todo (todos os andares) anda junto">
+    <div class="row" style="align-items:center"><span class="field" style="flex:none">Abrir</span><input id="addN" type="number" min="1" max="60" value="3" style="width:56px;flex:none"><span class="field">quadrados</span></div>
+    <div class="btnrow">${[['top','↑ Em cima'],['bottom','↓ Embaixo'],['left','← Esquerda'],['right','→ Direita']].map(([k,n])=>`<button class="btn" data-act="addSpace" data-lado="${k}">${n}</button>`).join('')}</div></div>`; }
+function filtroSection(){ const f=map.filtro||{};
+  return sec('Filtro do mapa',`<p class="hint" style="margin:0">Vai junto para o Nothic, onde o mestre também pode mudar. Não pinta os tokens.</p>
+    ${seg('filtroPreset',Object.entries(FILTROS).map(([k,[n]])=>[k,n]),filtroPreset(f))}
+    ${FILTRO_CAMPOS.map(([k,n,min,max,d])=>`<label class="field"><span>${n} <b>${f[k]??d}</b></span><input type="range" data-filtro="${k}" min="${min}" max="${max}" step="1" value="${f[k]??d}"></label>`).join('')}`); }
 function propPicker(){
   const lib=propCatalog();
   if(settings.propCat.startsWith('lib:') && !lib.some(c=>'lib:'+c.id===settings.propCat)) settings.propCat='drawn';
@@ -1953,6 +2007,7 @@ const DG_TYPES={
   vault:{name:'Câmara de tesouro',die:20,rows:`1|Antecâmara para dignitários;2|Arsenal com equipamento mundano e mágico;4|Alojamento dos guardas;5|Cisterna;9|Guarita;10|Canil de bestas de guarda;11|Cozinha dos guardas;12|Sala de vigia;13|Prisão para invasores capturados;15|Cofre, atrás de porta trancada ou secreta;16|Câmara de tortura;20|Armadilha para matar ou capturar`},
 };
 for(const t of Object.values(DG_TYPES)) t.table=t.rows.split(';').map(r=>{ const [m,txt]=r.split('|'); return [+m,txt]; });
+// REGRA D&D: gerador de masmorra usa o Desafio (CR) e as tabelas do lightscreen-core.js
 const DG_SIZES={ small:{rooms:6,map:50,name:'Pequena'}, medium:{rooms:12,map:70,name:'Média'}, large:{rooms:20,map:90,name:'Grande'}, huge:{rooms:30,map:110,name:'Enorme'} };
 const DG_DIRS=[[0,-1],[1,0],[0,1],[-1,0]];                 // N E S W
 const dgRight=d=>(d+1)%4, dgLeft=d=>(d+3)%4, dgBack=d=>(d+2)%4;
@@ -2425,8 +2480,10 @@ function fileTab(){
     <div class="fstatus">${status}</div>
     <div class="btnrow"><button class="btn primary" data-act="saveLocal" title="Ctrl+S">Save</button>${rec?'<button class="btn" data-act="saveCopy">Save as copy</button>':''}</div>
     <div class="row"><label class="field">Width<input id="mapW" type="number" min="4" max="120" value="${map.w}"></label><label class="field">Height<input id="mapH" type="number" min="4" max="120" value="${map.h}"></label><button class="btn" data-act="resize" style="flex:none">Resize</button></div>
+    ${addSpaceRow()}
     <label class="check"><input type="checkbox" id="optGrid" ${settings.grid?'checked':''}> Show grid</label>
     <label class="check"><input type="checkbox" id="optNames" ${settings.names?'checked':''}> Show token names</label>`);
+  h+=filtroSection();
   const L=map.levels;
   h+=sec(`Floors · ${L.length}`,`<div class="stack" style="gap:6px">${L.map((l,i)=>({l,i})).reverse().map(({l,i})=>`<div class="floorrow ${i===map.level?'on':''}">
       <input data-lname="${i}" value="${esc(l.name)}" aria-label="Floor name" maxlength="40">
@@ -2454,6 +2511,7 @@ function fileTab(){
 }
 function mapSection(){
   return sec('Map',`<div class="row"><label class="field">Width<input id="mapW" type="number" min="4" max="120" value="${map.w}"></label><label class="field">Height<input id="mapH" type="number" min="4" max="120" value="${map.h}"></label><button class="btn" data-act="resize" style="flex:none">Resize</button></div>
+    ${addSpaceRow()}
     <label class="check"><input type="checkbox" id="optGrid" ${settings.grid?'checked':''}> Show grid</label>
     <label class="check"><input type="checkbox" id="optNames" ${settings.names?'checked':''}> Show token names</label>
     <div class="stack" style="gap:6px"><span class="field">PNG export · pixels per square</span>${seg('exportPx',[[70,'70'],[100,'100'],[140,'140']],settings.exportPx)}</div>
@@ -2477,6 +2535,7 @@ panel.addEventListener('click',e=>{
     else if(n==='dgSize'){ settings.dgSize=v; autosave(); }
     else if(n==='dgWhere'){ settings.dgWhere=v; autosave(); }
     else if(n==='propLayer'){ const o=findSel(); if(o && sel.type==='prop'){ pushUndo(); o.layer=+v; afterChange(); } }
+    else if(n==='filtroPreset'){ pushUndo(); map.filtro=filtroAtivo(FILTROS[v][1])?{...FILTROS[v][1]}:null; afterChange(); }
     else if(n==='propLuz'){ const o=findSel(); if(o && sel.type==='prop'){ pushUndo(); o.luz=v; afterChange(); } }
     else if(n==='texScale'){ pushUndo(); map.texScale[TERRAIN[cur.terrain].key]=+v; rebuildTerrain(); afterChange(); }
     renderPanel(); draw(); return; }
@@ -2489,6 +2548,8 @@ panel.addEventListener('click',e=>{
   else if(act==='resetSel'&&o){ pushUndo(); o.rot=0; o.scale=1; o.flip=false; afterChange(true); }
   else if((act==='frontSel'||act==='backSel')&&o){ reorderProp(o, act==='frontSel'?'front':'back'); }
   else if(act==='dupProp'&&o){ duplicateProp(o); }
+  else if(act==='sombraPadrao'&&o){ pushUndo(); delete o.sombra; afterChange(true); }
+  else if(act==='sombraMapa'&&o){ pushUndo(); map.sombra={...sombraDe(o)}; delete o.sombra; afterChange(true); toast('Sombra padrão do mapa trocada'); }
   else if(act==='importProps'){ $('propDirIn').click(); }
   else if(act==='delPropCat'){ const id=settings.propCat.slice(4), n=[...PLIB.values()].filter(m=>m.catId===id).length;
     $('propDelRow').innerHTML=`<span class="hint" style="margin:0;width:100%">Delete these ${n} props from this browser? Copies already on maps show as empty outlines.</span><button class="btn danger" data-act="confirmDelPropCat">Delete ${n}</button><button class="btn" data-act="cancel">Cancel</button>`; }
@@ -2496,6 +2557,7 @@ panel.addEventListener('click',e=>{
     propDelete(keys).then(()=>{ settings.propRecent=(settings.propRecent||[]).filter(k=>!keys.includes(k)); if(keys.includes(cur.prop)) cur.prop='tree'; settings.propCat='drawn'; renderPanel(); draw(); toast(`Removed ${keys.length} props`); }); }
   else if(act==='dupSel'&&o){ pushUndo(); const n=sizeOf(o).n; const t={...o,id:newId(),name:nextTokenName(o.name),x:clamp(o.x+n,0,map.w-n)}; map.tokens.push(t); sel={type:'token',id:t.id}; afterChange(true); }
   else if(act==='resize'){ resizeMap(+$('mapW').value,+$('mapH').value); }
+  else if(act==='addSpace'){ addSpace(b.dataset.lado,+$('addN').value); }
   else if(act==='new'){ confirmRow('new'); }
   else if(act==='sample'){ confirmRow('sample'); }
   else if(act==='confirmNew'||act==='confirmSample'){ pushUndo(); if(act==='confirmNew'){ map=blankMap(map.w,map.h,0); } else map=sampleMap(); sel=null; rebuildTerrain(); fit(); afterChange(true); toast(act==='confirmNew'?'Started a blank map — Ctrl+Z brings the old one back':'Loaded the example map'); }
@@ -2561,6 +2623,11 @@ panel.addEventListener('click',e=>{
 panel.addEventListener('input',e=>{ const id=e.target.id, v=e.target.value;
   if(id==='newW'||id==='newH'){ const w=clamp(+$('newW').value||0,0,120), h=clamp(+$('newH').value||0,0,120); $('newSize').textContent=`${w*FT} × ${h*FT} ft. The current map stays in the undo history.`; }
   if(id==='terrQ'){ cur.q=v; fillTerrGrid(); } if(id==='wallQ'){ settings.wallQ=v; fillWallGrid(); } if(id==='propQ'){ settings.propQ=v; fillPropGrid(); }
+  const ds=e.target.dataset;
+  if(ds.sombra||ds.filtro){ if(!ds.pushed){ pushUndo(); ds.pushed=1; } const k=ds.sombra||ds.filtro;
+    if(ds.sombra){ const o=findSel(); if(!o||sel.type!=='prop') return; o.sombra={...sombraDe(o),[k]:k==='a'?+v:+v/100}; }
+    else map.filtro={...map.filtro,[k]:+v};
+    e.target.parentNode.querySelector('b').textContent=v+(ds.sombra?(k==='a'?'°':'%'):''); draw(); return; }
   if(id==='edRotR'||id==='edScaleR'){ const o=findSel(); if(!o||sel.type!=='prop') return;
     if(!e.target.dataset.pushed){ pushUndo(); e.target.dataset.pushed=1; }
     if(id==='edRotR'){ o.rot=+v; $('edRot').value=v; } else { o.scale=+v/100; $('edScale').value=v; } draw(); } });
@@ -2588,7 +2655,7 @@ panel.addEventListener('change',e=>{ const id=e.target.id, v=e.target.value;
   if(id==='optRandom'){ settings.propRandom=e.target.checked; autosave(); }
   if(id==='optSnap'){ settings.propSnap=e.target.checked; autosave(); }
   if(id==='edRot'||id==='edScale'){ const o=findSel(); if(o && sel.type==='prop'){ pushUndo(); if(id==='edRot') o.rot=normDeg(+v||0); else o.scale=clamp((+v||100)/100,.1,10); afterChange(true); } }
-  if(id==='edRotR'||id==='edScaleR'){ afterChange(true); } });
+  if(id==='edRotR'||id==='edScaleR'||e.target.dataset.sombra||e.target.dataset.filtro){ afterChange(true); } });
 $('floors').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
   if(b.dataset.floor!==undefined) switchLevel(+b.dataset.floor);
   else if(b.dataset.act==='floorAddAbove'){ pushUndo(); const i=addLevel('above'); switchLevel(i); afterChange(true); toast(`Added ${map.levels[map.level].name} — it starts as solid rock; carve rooms with the Room tool`); } });
@@ -2663,7 +2730,7 @@ async function sendToTable(){
   const s=settings.exportPx||100, c=document.createElement('canvas'); c.width=map.w*s; c.height=map.h*s;
   const toks=map.tokens, fv=settings.fogView, fg=map.fog;
   map.tokens=[]; settings.fogView='player'; map.fog=new Array(fg.length).fill(0); skipLeaves=true;
-  try{ drawScene(c.getContext('2d'),s,{export:true}); } finally { map.tokens=toks; settings.fogView=fv; map.fog=fg; skipLeaves=false; }
+  try{ drawScene(c.getContext('2d'),s,{export:true,mesa:true,semFiltro:true}); } finally { map.tokens=toks; settings.fogView=fv; map.fog=fg; skipLeaves=false; }
   const blob=await new Promise(r=>c.toBlob(r,'image/webp',.9));
   // só as paredes (e o que fica acima delas): a mesa desenha isto por cima dos tokens
   const ct=document.createElement('canvas'); ct.width=c.width; ct.height=c.height; const xt=ct.getContext('2d');
@@ -2740,7 +2807,7 @@ async function doorLeaves(s){
   return out.map(({sprite,...f})=>({...f,img:urls.get(sprite)}));
 }
 // o que a mesa precisa do mapa além da imagem: paredes e portas (luz dinâmica). A névoa é do Nothic.
-function mesaMapa(){ return {hw:map.hw.slice(), vw:map.vw.slice()}; }
+function mesaMapa(){ return {hw:map.hw.slice(), vw:map.vw.slice(), filtro:filtroAtivo(map.filtro)?{...map.filtro}:null}; }   // o filtro também vai ao vivo
 // depois do primeiro envio, cada mudança de parede ou porta neste andar vai para a mesa
 // ponytail: a imagem não muda sozinha; parede nova aparece no mapa da mesa só ao reenviar
 function syncFog(){

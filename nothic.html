@@ -35,6 +35,7 @@
   #board.mira { cursor:crosshair; }
   #board canvas { position:absolute; inset:0; pointer-events:none; }
   /* camadas: áreas (1) < tokens (2) < os meus/da vez < escuro da luz dinâmica (4) < névoa do mestre (5) < efeitos (8) < portas (9) */
+  #chao { position:absolute; inset:0; z-index:0; pointer-events:none; }   /* a imagem do mapa (fora do #board, para o filtro não pegar os tokens) */
   #areas { z-index:1; } #topo { z-index:4; } #escuro { z-index:5; } #fog { z-index:6; } #fx { z-index:8; }
   #topo { position:absolute; inset:0; pointer-events:none; background-size:100% 100%; }   /* paredes por cima dos tokens */
   #folhas { position:absolute; inset:0; pointer-events:none; z-index:4; }   /* folhas das portas: giram na dobradiça ao abrir */
@@ -42,6 +43,19 @@
   .tok { position:absolute; z-index:2; border-radius:50%; display:grid; place-items:center; font-weight:700; user-select:none;
          border:3px solid #0009; box-shadow:0 2px 6px #000a; transition:left .12s linear, top .12s linear; }
   .tok { cursor:default; } .tok.mexe { cursor:grab; }
+  /* ===== efeitos cosméticos: Parar o Tempo (tela cinza), Ilusão (token azul), Fúria (chamas atrás do token, .aura), Morrendo (cinza + caveira) ===== */
+  #tempo { position:absolute; inset:0; z-index:7; pointer-events:none; backdrop-filter:grayscale(1) brightness(.8); opacity:0; transition:opacity .9s; }
+  #tempo.on { opacity:1; } .tok.livre { z-index:7; }   /* Parar o Tempo: só quem lançou continua colorido */
+  .tok.c-ilusao { box-shadow:0 0 14px 3px #4aa8ffaa; }
+  .tok.c-ilusao::before { content:''; position:absolute; inset:0; border-radius:50%; z-index:-1; pointer-events:none; background:inherit;
+    filter:grayscale(1) brightness(1.15) sepia(1) hue-rotate(175deg) saturate(6); animation:ilusao 2.4s ease-in-out infinite; }
+  .aura { position:absolute; z-index:1; pointer-events:none; transition:left .12s linear, top .12s linear; }
+  .aura svg { width:100%; height:100%; overflow:visible; filter:blur(1.5px) drop-shadow(0 0 6px #ff3b1fcc); }
+  .tok.c-morrendo::after { content:''; position:absolute; inset:0; border-radius:50%; z-index:-1; pointer-events:none; background:inherit; filter:grayscale(1) brightness(.7) contrast(1.1); }
+  .tok.c-morrendo > b::after { content:''; position:absolute; left:50%; top:-80%; width:50%; aspect-ratio:1; transform:translateX(-50%); pointer-events:none;
+    background:center / contain no-repeat url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%23f2ede4%22%20stroke%3D%22%231d1a17%22%20stroke-width%3D%221%22%20d%3D%22M12%202.5a7.5%207.5%200%200%200-7.5%207.5c0%202.8%201.4%204.7%203.2%205.8V18.5a1%201%200%200%200%201%201h6.6a1%201%200%200%200%201-1v-2.7c1.8-1.1%203.2-3%203.2-5.8A7.5%207.5%200%200%200%2012%202.5z%22/%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2210.5%22%20r%3D%221.9%22%20fill%3D%22%231d1a17%22/%3E%3Ccircle%20cx%3D%2215%22%20cy%3D%2210.5%22%20r%3D%221.9%22%20fill%3D%22%231d1a17%22/%3E%3Cpath%20fill%3D%22%231d1a17%22%20d%3D%22M12%2013l-1.1%202h2.2z%22/%3E%3Cpath%20stroke%3D%22%231d1a17%22%20stroke-width%3D%221%22%20d%3D%22M10.3%2017v2.4M12%2017v2.4M13.7%2017v2.4%22/%3E%3C/svg%3E"); filter:drop-shadow(0 2px 3px #000c); animation:caveira 2s ease-in-out infinite; }
+  @keyframes caveira { 50% { transform:translate(-50%, -12%); } }
+  @keyframes ilusao { 50% { filter:grayscale(1) brightness(1.35) sepia(1) hue-rotate(185deg) saturate(7); opacity:.85; } }
   .tok.davez { box-shadow:0 0 0 3px #fff, 0 0 18px 6px #f4d58acc; z-index:3; }
   .tok.meu { box-shadow:0 0 0 2px #f4d58a, 0 2px 6px #000a; z-index:7; }   /* o meu token aparece mesmo na névoa */
   .tok.meu.davez { box-shadow:0 0 0 3px #fff, 0 0 18px 6px #f4d58acc; }
@@ -116,6 +130,7 @@
   .marcas { display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; }
   .marcas button { display:flex; align-items:center; gap:6px; padding:5px 7px; font-size:12px; color:var(--dim); border-radius:7px; background:#1b1820; border-color:transparent; text-align:left; white-space:nowrap; }
   .marcas button > * { pointer-events:none; }
+  .marcas-tit { margin:8px 2px 4px; font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); }
   .marcas button .cico { width:18px; height:18px; padding:3px; box-sizing:content-box; border-radius:5px; background:color-mix(in srgb, var(--tom) 12%, transparent); opacity:.6; }
   .marcas button span { overflow:hidden; text-overflow:ellipsis; }
   .marcas button:hover { color:var(--ink); border-color:color-mix(in srgb, var(--tom) 45%, transparent); }
@@ -128,6 +143,7 @@
   #magia { width:300px; }
   #magia .grade { display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; }
   #magia .grade button { padding:4px 6px; font-size:12px; }
+  #magia select { width:100%; margin-top:6px; font-size:12px; }
   #abas { display:flex; border-bottom:1px solid var(--line); padding:0 8px; }
   #abas button { flex:1; border:0; border-bottom:2px solid transparent; border-radius:0; background:none; color:var(--dim); padding:8px 4px; font-size:13px; position:relative; }
   #abas button.ativa { color:var(--ink); border-bottom-color:var(--gold); }
@@ -342,8 +358,11 @@
   @media (max-width: 1000px) { #janela .f-topo, #janela .f-meio, #janela .f-corpo { grid-template-columns:1fr; } #janela .atrs6 { grid-template-columns:repeat(3, 1fr); } }
   #janela img { max-width:100%; border-radius:6px; margin-top:6px; }
   #janela .texto { white-space:pre-wrap; overflow-wrap:anywhere; }
-  #pergunta { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:16px; width:min(380px, 90vw); box-shadow:0 8px 32px #000c; }
-  #pergunta::backdrop { background:#0008; }
+  #pacote #pacLista { display:flex; flex-direction:column; gap:4px; max-height:55vh; overflow:auto; }
+  #pacote #pacLista button { display:flex; justify-content:space-between; gap:8px; text-align:left; }
+  #pacote #pacLista small { color:var(--dim); }
+  #pergunta, #pacote { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:16px; width:min(380px, 90vw); box-shadow:0 8px 32px #000c; }
+  #pergunta::backdrop, #pacote::backdrop { background:#0008; }
   #entrada { position:fixed; inset:0; z-index:100; display:grid; place-items:center; background:radial-gradient(circle at 50% 30%, #2a2430, var(--bg)); }
   #entrada[hidden], #entrada [hidden] { display:none !important; }
   #entrada form { width:min(360px, 90vw); display:flex; flex-direction:column; gap:16px; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:24px; box-shadow:0 12px 40px #000c; }
@@ -356,9 +375,9 @@
   #entrada fieldset input { position:absolute; opacity:0; pointer-events:none; }
   #entrada fieldset small { color:var(--dim); font-size:11px; }
   #entrada button { padding:10px; font-size:15px; }
-  #pergunta form { display:flex; flex-direction:column; gap:10px; }
+  #pergunta form, #pacote form { display:flex; flex-direction:column; gap:10px; }
   #pergunta label { white-space:pre-line; font-size:14px; }
-  #pergunta .linha { display:flex; gap:8px; flex-direction:row-reverse; }
+  #pergunta .linha, #pacote .linha { display:flex; gap:8px; flex-direction:row-reverse; }
   .gmonly { display:none !important; } body.gm .gmonly:not([hidden]) { display:revert !important; } body.gm .jogonly { display:none !important; }
 
   /* ===== layouts: Padrão, Completo, Imersivo (jogador, escolhido em Configurações) e Mestre ===== */
@@ -623,7 +642,8 @@
 <aside id="eu" class="vidro" aria-label="Meu personagem"></aside>
 <section id="area">
 <main>
-  <div id="board" class="grid"><canvas id="areas"></canvas><div id="topo"></div><div id="folhas"></div><canvas id="escuro"></canvas><canvas id="fog"></canvas><canvas id="fx"></canvas></div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="filtroMapa" color-interpolation-filters="sRGB"><feColorMatrix id="filtroMatriz" type="matrix"/></filter></svg>
+  <div id="board" class="grid"><div id="chao"></div><canvas id="areas"></canvas><div id="topo"></div><div id="folhas"></div><canvas id="escuro"></canvas><canvas id="fog"></canvas><div id="tempo"></div><canvas id="fx"></canvas></div>
   <div id="vazio">Nenhum mapa ainda.<br>O mestre envia um mapa pelo MonTT Maker (botão “Enviar ao Nothic”).</div>
   <div id="dica">Arrastar o fundo: mover o mapa · Ctrl + roda: zoom · Duplo clique: ping · Shift + arrastar: régua · Botão direito: menu do token ou da área</div>
 </main>
@@ -666,7 +686,7 @@
     <form id="chat"><input id="texto" autocomplete="off" placeholder="Mensagem, /r 1d20+5 ou /fx fogo" maxlength="500"><button>Enviar</button></form>
   </div>
   <div class="aba lista" id="aba-fichas" hidden>
-    <div class="ctrl"><button id="novaFicha" title="Cria uma ficha de personagem de D&amp;D 5e">+ Ficha</button><button id="novoStatblock" class="gmonly" title="Cria um statblock de NPC ou inimigo (como os do livro dos monstros)">+ Statblock</button><button id="novoAliado" class="gmonly" title="Cria a ficha de um aliado (3 habilidades + a de mundo, acertos e relacionamento)">+ Aliado</button><small class="gmonly">Arraste uma ficha para o mapa para criar o token</small></div>
+    <div class="ctrl"><button id="novaFicha" title="Cria uma ficha de personagem de D&amp;D 5e">+ Ficha</button><button id="novoStatblock" class="gmonly" title="Cria um statblock de NPC ou inimigo (como os do livro dos monstros)">+ Statblock</button><button id="doPacote" class="gmonly" title="Traz statblocks prontos do Starter Pack para esta campanha (só os que você escolher)">+ Starter Pack</button><button id="novoAliado" class="gmonly" title="Cria a ficha de um aliado (3 habilidades + a de mundo, acertos e relacionamento)">+ Aliado</button><small class="gmonly">Arraste uma ficha para o mapa para criar o token</small></div>
     <ul id="listaFichas"></ul>
   </div>
   <div class="aba lista" id="aba-docs" hidden>
@@ -716,6 +736,7 @@
     <button data-fx="fogo">Bola de fogo</button><button data-fx="raio">Raio de fogo</button><button data-fx="relampago">Relâmpago</button>
     <button data-fx="cura">Cura</button><button data-fx="nuvem">Nuvem</button><button data-fx="gelo">Gelo</button><button data-fx="flecha">Disparo</button><button data-fx="onda">Onda trovejante</button>
   </div>
+  <select id="fxMagia" hidden><option value="">Outras magias…</option></select>
   <h4>Luzes</h4>
   <div class="grade">
     <button data-luz="luz">Luz</button><button data-luz="dancantes">Luzes dançantes</button><button data-luz="escuridao">Escuridão</button>
@@ -726,6 +747,12 @@
   <label for="pergValor" id="pergTexto"></label>
   <input id="pergValor" autocomplete="off">
   <div class="linha"><button value="ok" class="ativo">OK</button><button value="" formnovalidate>Cancelar</button></div>
+</form></dialog>
+<dialog id="pacote"><form method="dialog">
+  <b>Starter Pack: statblocks e tokens</b>
+  <input id="pacBusca" placeholder="Buscar" autocomplete="off">
+  <div id="pacLista"></div>
+  <div class="linha"><button value="">Fechar</button></div>
 </form></dialog>
 <div id="entrada" hidden><form>
   <div class="marca"><svg viewBox="150 120 780 810" fill="none" stroke="#d4a24c" stroke-width="32" stroke-miterlimit="10" stroke-linejoin="round" aria-hidden="true"><use href="#logo"></use></svg><b>Nothic</b></div>
@@ -857,6 +884,7 @@ function claro(hex) { const v = parseInt((hex || '#888').slice(1), 16); return (
 const dono = (o, nome) => { const l = (o && o.owner) || []; return nome === '*' ? l.length > 0 : l.includes(nome) || l.includes('*'); };
 const meu = t => souGM() || dono(t, eu.nome);
 const fmt = n => (n >= 0 ? '+' : '') + n;
+// REGRA D&D: modificador de atributo e bônus de proficiência (iguais a valor() no nothic.py)
 const modDe = v => Math.floor(((+v || 10) - 10) / 2);                  // as mesmas contas do servidor (valor em nothic.py)
 const profDe = a => a.prof !== undefined && a.prof !== '' ? +a.prof : 2 + Math.floor((Math.max(1, +a.nivel || 1) - 1) / 4);
 const corDe = nome => (objs['pl-' + nome] || {}).color || '#ece5d8';
@@ -870,6 +898,29 @@ const luzModo = pg => (pg.luzModo || '');
 // de quem são os olhos: o jogador vê pelos próprios tokens; o mestre vê tudo, ou "ver como" um jogador
 const olhos = () => souGM() ? verComo : eu.nome;
 
+// filtro do mapa: o MESMO código no MonTT e no Nothic (page.filtro). Uma matriz de cor só (feColorMatrix), então o mapa
+// fica igual nos dois. Valores: brilho/contraste/saturação em % (100 = sem mudança), calor -100..100, sépia 0..100
+const FILTROS={normal:['Normal',{}],noite:['Noite',{brilho:55,contraste:110,saturacao:55,calor:-60}],entardecer:['Entardecer',{brilho:95,contraste:105,saturacao:115,calor:55}],
+  sepia:['Sépia',{contraste:95,sepia:80}],sombrio:['Sombrio',{brilho:75,contraste:125,saturacao:60}],inverno:['Inverno',{brilho:108,saturacao:70,calor:-35}],vivo:['Vivo',{contraste:110,saturacao:140}]};
+const FILTRO_CAMPOS=[['brilho','Brilho',0,200,100],['contraste','Contraste',0,200,100],['saturacao','Saturação',0,200,100],['calor','Calor',-100,100,0],['sepia','Sépia',0,100,0]];
+const filtroAtivo=f=> !!f && FILTRO_CAMPOS.some(([k,,,,d])=>f[k]!==undefined && +f[k]!==d);
+const filtroPreset=f=> Object.keys(FILTROS).find(k=>FILTRO_CAMPOS.every(([c,,,,d])=>+((f||{})[c]??d)===(FILTROS[k][1][c]??d))) || '';
+function matrizFiltro(f){
+  const k=(n,d)=>(+(f[n]??d))/100, s=k('saturacao',100), sp=k('sepia',0), t=k('calor',0), c=k('contraste',100), b=k('brilho',100);
+  const I=[[1,0,0,0],[0,1,0,0],[0,0,1,0]], mul=(A,B)=>A.map(r=>[0,1,2,3].map(j=>r[0]*B[0][j]+r[1]*B[1][j]+r[2]*B[2][j]+(j===3?r[3]:0)));
+  let M=[[.393,.769,.189,0],[.349,.686,.168,0],[.272,.534,.131,0]].map((r,i)=>r.map((v,j)=>I[i][j]+(v-I[i][j])*sp));   // sépia, como o CSS
+  M=mul([[.213+.787*s,.715-.715*s,.072-.072*s,0],[.213-.213*s,.715+.285*s,.072-.072*s,0],[.213-.213*s,.715-.715*s,.072+.928*s,0]],M);   // saturação
+  M=mul([[1+.2*t,0,0,0],[0,1+.03*t,0,0],[0,0,1-.2*t,0]],M);   // calor: mais vermelho e menos azul (ou o contrário)
+  M=mul([[c,0,0,.5-.5*c],[0,c,0,.5-.5*c],[0,0,c,.5-.5*c]],M);   // contraste em torno do cinza médio
+  M=mul([[b,0,0,0],[0,b,0,0],[0,0,b,0]],M);   // brilho
+  return [...M.flatMap(r=>[r[0],r[1],r[2],0,r[3]]),0,0,0,1,0].map(v=>+v.toFixed(4)).join(' ');
+}
+// o filtro pinta a imagem do mapa, o topo (paredes e props acima dos tokens) e as folhas das portas; os tokens não
+function pintarFiltro(f) {
+  const v = filtroAtivo(f) ? matrizFiltro(f) : '', fm = $('filtroMatriz');
+  if (v && fm.getAttribute('values') !== v) fm.setAttribute('values', v);
+  for (const id of ['chao', 'topo', 'folhas']) $(id).style.filter = v ? 'url(#filtroMapa)' : '';
+}
 let mapaDeTodos;
 function render() {
   if (mesa().page !== mapaDeTodos) { mapaDeTodos = mesa().page; gmPag = ''; }   // mapa novo na mesa: o mestre vai junto
@@ -883,9 +934,11 @@ function render() {
   board.style.height = pg.h * s + 'px';
   board.classList.toggle('grid', !pg.img);
   const grade = pg.img && pg.grade;                      // grade por cima de uma imagem importada (alinhar com o Tamanho)
-  board.style.backgroundImage = pg.img ? (grade ? 'linear-gradient(#0006 1px,transparent 1px),linear-gradient(90deg,#0006 1px,transparent 1px),' : '') + `url("${pg.img}")` : '';
+  $('chao').style.backgroundImage = pg.img ? (grade ? 'linear-gradient(#0006 1px,transparent 1px),linear-gradient(90deg,#0006 1px,transparent 1px),' : '') + `url("${pg.img}")` : '';
   $('topo').style.backgroundImage = pg.topo ? `url("${pg.topo}")` : '';
-  board.style.backgroundSize = pg.img ? (grade ? `${s}px ${s}px,${s}px ${s}px,` : '') + '100% 100%' : `${s}px ${s}px`;
+  $('chao').style.backgroundSize = (grade ? `${s}px ${s}px,${s}px ${s}px,` : '') + '100% 100%';
+  board.style.backgroundSize = `${s}px ${s}px`;                 // a grade do mapa sem imagem (classe grid)
+  pintarFiltro(pg.filtro);
 
   // quem está na mesa
   $('online').innerHTML = '';
@@ -936,6 +989,8 @@ function render() {
       barra.firstChild.style.background = q > .5 ? '#5fbf6a' : q > .25 ? '#e8c46a' : '#e0735a';
     }
     const conds = condDe(t), cbox = e.children[3];
+    e.classList.toggle('c-ilusao', conds.includes('Ilusão')); e.classList.toggle('c-morrendo', conds.includes('Morrendo'));
+    auraFuria(id, e, r, conds.includes('Fúria'));
     cbox.style.fontSize = Math.max(8, Math.min(14, r * .22)) + 'px';
     if (cbox.dataset.sig !== conds.join()) {
       cbox.dataset.sig = conds.join(); cbox.innerHTML = '';
@@ -944,6 +999,7 @@ function render() {
     e.title = [TAGS[tagDe(t)], t.layer === 'gm' ? 'Escondido dos jogadores' : '', barra.hidden ? '' : `PV ${v.pv ?? '?'}/${pvmax}`, conds.join(', ')].filter(Boolean).join(' · ');
   }
   for (const e of board.querySelectorAll('.tok')) if (!vivos.has(e.dataset.id)) e.remove();
+  for (const e of board.querySelectorAll('.aura')) if (!vivos.has(e.dataset.de)) e.remove();
   desenharNevoa(pg, s);
   desenharLuz(pg, s);
   desenharAreas(pg, s);
@@ -1239,7 +1295,7 @@ function desenharAreas(pg, s) {
     c.lineWidth = 4; c.strokeStyle = '#141217cc'; c.lineJoin = 'round'; c.strokeText(t.txt || '', t.x * s, t.y * s);
     c.fillStyle = t.cor || '#f4d58a'; c.fillText(t.txt || '', t.x * s, t.y * s);
   }
-  for (const [, a] of naPagina('aoe', pg)) desenharArea(c, a, s, pg, true);
+  for (const [, a] of naPagina('aoe', pg)) if (!a.fx) desenharArea(c, a, s, pg, true);   // efeito contínuo: só a animação, sem contorno nem etiqueta
   if (previa && previa.area) desenharArea(c, previa.area, s, pg, true);
   for (const [, l] of naPagina('luz', pg)) {
     if (l.escuro) {                              // Escuridão: todo mundo vê a bolha preta
@@ -1368,6 +1424,7 @@ for (const f of [4, 6, 8, 10, 12, 20, 100]) {
   b.innerHTML = `<svg viewBox="0 0 512 512" fill="currentColor" aria-hidden="true"><path d="${DADOS_SVG['d' + (f === 100 ? 10 : f)]}"/></svg>` + (f === 100 ? '<span>%</span>' : '');
   b.onclick = () => postar('/chat', { text:'/r 1d' + f }); $('dados').appendChild(b);
 }
+// REGRA D&D: vantagem e desvantagem (2d20, fica com o maior ou o menor)
 const vant = el('button', '', 'vantagem'); vant.type = 'button'; vant.onclick = () => postar('/chat', { text:'/r 2d20kh1 vantagem' });
 const desv = el('button', '', 'desvantagem'); desv.type = 'button'; desv.onclick = () => postar('/chat', { text:'/r 2d20kl1 desvantagem' });
 $('dados').append(vant, desv);
@@ -1379,7 +1436,7 @@ const APELIDOS = { 'bola-de-fogo':['fx', 'fogo'], fogo:['fx', 'fogo'], raio:['fx
   luz:['luz', 'luz'], dancantes:['luz', 'dancantes'], escuridao:['luz', 'escuridao'], 'escuridão':['luz', 'escuridao'],
   esfera:['area', 'circulo'], circulo:['area', 'circulo'], cone:['area', 'cone'], cubo:['area', 'cubo'], linha:['area', 'linha'] };
 function comandoFx(arg) {
-  const [nome, tam] = arg.toLowerCase().split(/\s+/), a = APELIDOS[nome];
+  const [nome, tam] = arg.toLowerCase().split(/\s+/), a = APELIDOS[nome] || (FXR[nome] && ['fx', nome]);
   if (!a) return avisar('Efeitos: fogo, raio, relampago, cura, nuvem, gelo, disparo, onda · Áreas: esfera 20, cone 15, cubo 10, linha 30 · Luzes: luz, dancantes, escuridao');
   if (tam && +tam > 0) $('areaTam').value = +tam;
   mirar(a[0], a[1]);
@@ -1405,6 +1462,7 @@ addEventListener('keydown', e => {                       // névoa: Enter fecha 
   else if (e.key === 'Enter' && poli.pts.length >= 3) fecharPoli();
 });
 function areaDe(valor, a, b) {
+  // REGRA D&D: áreas de magia começam nas interseções da grade
   const snap = v => Math.round(v);               // ponto de origem nas interseções da grade (regra do 5e)
   let ang = Math.atan2(b.y - a.y, b.x - a.x);
   if (Math.hypot(b.x - a.x, b.y - a.y) < .3) ang = 0;
@@ -1421,7 +1479,9 @@ function concluirMira(a, b) {
     const props = m.valor === 'escuridao' ? { escuro:15 } : { luz: m.valor === 'dancantes' ? [0, 10] : [20, 20] };
     enviar({ op:'add', type:'luz', id:'l-' + crypto.randomUUID().slice(0, 12), props:{ page:pg.id, x:b.x, y:b.y, nome:m.valor, ...props, ...dono } });
   } else {
-    const doisPontos = ['raio', 'relampago', 'flecha'].includes(m.valor);
+    if ((FXR[m.valor] || {}).fixo) return criarFixo(m.valor, b);
+    if (m.valor === 'reviver') b = { x:Math.floor(b.x) + .5, y:Math.floor(b.y) + .5 };
+    const doisPontos = ['raio', 'relampago', 'flecha'].includes(m.valor) || ['proj', 'dreno'].includes((FXR[m.valor] || {}).f);
     postar('/fx', { kind:'magia', efeito:m.valor, page:pg.id, ...(doisPontos ? { x:a.x, y:a.y, x2:b.x, y2:b.y } : { x:b.x, y:b.y }) });
   }
 }
@@ -1438,6 +1498,36 @@ $('magia').onclick = e => {
   if (b.dataset.luz) mirar('luz', b.dataset.luz);
 };
 
+/* ---- efeitos cosméticos nos tokens: Fúria (chamas em volta). Ilusão e Morrendo são só CSS (bloco "efeitos cosméticos" no <style>) ---- */
+// Fúria: contorno de chamas que abraça o token por fora, atrás dele; as labaredas ondulam e sobem (SVG com <animate>)
+function chamas(fase) {                                // silhueta em 100×100: laterais e base arredondadas, só o topo em pontas
+  const N = 16, R0 = 33, pt = (a, r, lev = 0) => `${(50 + Math.sin(a) * r).toFixed(1)} ${(50 - Math.cos(a) * r - lev).toFixed(1)}`;
+  let d = 'M' + pt(-Math.PI / N, R0);
+  for (let i = 0; i < N; i++) {
+    const a = i / N * 2 * Math.PI, up = (1 + Math.cos(a)) / 2, topo = Math.max(0, (up - .55) / .45);   // 0 nos lados e embaixo, 1 no alto
+    const h = .8 + 18 * topo * (.7 + .3 * Math.sin(i * 1.7 + fase * 2.1)), lev = 6 * topo;
+    const ini = a - Math.PI / N, fim = a + Math.PI / N, balanco = .1 * topo * Math.sin(fase + i);
+    // ponta: controles colados na base e afastados da ponta = língua fina; lados: controles altos = curva redonda
+    const k = topo > .05 ? .25 : 1;
+    d += ` Q${pt(ini + .05, R0 + h * k, lev * .3)} ${pt(a + balanco, R0 + h, lev)} Q${pt(fim - .05, R0 + h * k, lev * .3)} ${pt(fim, R0)}`;
+  }
+  return d + 'Z';
+}
+const CHAMAS = [0, 1.3, 2.6, 3.9].map(chamas);
+const AURA_FURIA = `<svg viewBox="0 0 100 100" aria-hidden="true"><defs>
+  <radialGradient id="furiaFogo" gradientUnits="userSpaceOnUse" cx="50" cy="52" r="56"><stop offset=".5" stop-color="#ffd27a"/><stop offset=".64" stop-color="#ff6a1f" stop-opacity=".95"/>
+    <stop offset=".82" stop-color="#e01a00" stop-opacity=".7"/><stop offset="1" stop-color="#e01a00" stop-opacity="0"/></radialGradient></defs>
+  <path fill="url(#furiaFogo)" d="${CHAMAS[0]}"><animate attributeName="d" values="${[...CHAMAS, CHAMAS[0]].join(';')}" dur="1.2s" repeatCount="indefinite"/></path></svg>`;
+function auraFuria(id, e, r, on) {
+  let a = board.querySelector(`.aura[data-de="${CSS.escape(id)}"]`);
+  if (!on) return a && a.remove();
+  if (!a) { a = el('div', 'aura'); a.dataset.de = id; a.innerHTML = AURA_FURIA; board.appendChild(a); }
+  const L = r * 1.65;                                  // um pouco maior que o token, centrado nele
+  a.style.width = a.style.height = L + 'px';
+  a.style.left = (parseFloat(e.style.left) - (L - r) / 2) + 'px'; a.style.top = (parseFloat(e.style.top) - (L - r) / 2) + 'px';
+  a.hidden = e.hidden || e.classList.contains('oculto');
+}
+
 /* ---- efeitos passageiros: ping, régua e animações de magia ---- */
 let pings = [], reguas = {}, magias = [];
 function receberFx(m) {
@@ -1446,6 +1536,7 @@ function receberFx(m) {
   if (m.kind === 'ping') pings.push({ ...m, t0:performance.now() });
   if (m.kind === 'regua') { if (m.fim) delete reguas[m.who]; else reguas[m.who] = m; }
   if (m.kind === 'magia') magias.push(novaMagia(m));
+  if (m.efeito === 'palavra' && perf.anim) setTimeout(() => board.parentElement.animate([0, 1, 2, 3, 4, 5, 6].map(i => ({ transform:i === 6 ? 'none' : `translate(${(i % 2 ? 1 : -1) * (14 - i * 2)}px,${(i % 3 - 1) * (10 - i)}px)` })), { duration:520, easing:'ease-out' }), FXR.palavra.dur * .35);
   if ((m.efeito === 'golpe' || m.efeito === 'flecha') && m.tok) {   // corte: avança; flecha: recua um pouco ao soltar
     const e = board.querySelector(`[data-id="${CSS.escape(m.tok)}"]`), d = Math.hypot(m.x2 - m.x, m.y2 - m.y) || 1, k = px() * (m.efeito === 'golpe' ? .35 : -.12) / d;
     if (e && perf.anim) e.animate([{ transform:'none' }, { transform:`translate(${(m.x2 - m.x) * k}px,${(m.y2 - m.y) * k}px)`, offset:.3 }, { transform:'none' }], { duration:450, easing:'ease-out' });
@@ -1459,6 +1550,7 @@ function receberFx(m) {
   }, DUR.flecha * .3);
   desenharFx();
 }
+// REGRA D&D: distância em pés na grade (5 ft por quadrado, regra de diagonal da página)
 function distPes(dx, dy) {                    // mesma regra do MonTT (5 ft por quadrado)
   dx = Math.abs(dx); dy = Math.abs(dy); const d = Math.min(dx, dy), st = Math.max(dx, dy) - d;
   const regra = paginaAtual().diag || '5';
@@ -1468,14 +1560,230 @@ function distPes(dx, dy) {                    // mesma regra do MonTT (5 ft por 
 }
 // receitas: duração (ms) e partículas sorteadas uma vez
 const DUR = { onda:900, golpe:650, flecha:800, fogo:1400, raio:900, relampago:700, cura:1500, nuvem:3200, gelo:1000 };
+// efeitos das magias do Starter Pack: f = família do desenho, c/c2 = cores, r = raio em casas, n = partículas, dur em ms
+// REGRA D&D: magias do Starter Pack (nomes e áreas de D&D; o desenho em si é genérico)
+const FXR = {
+  acido:{ f:'proj', c:[150,230,50], c2:[230,255,130], cabeca:.3, r:1, n:26, cai:1, dur:1100 },
+  fogoraio:{ f:'proj', c:[255,110,20], c2:[255,240,170], feixe:1, flocos:1, fumaca:1, n:22, dur:1100 },
+  corrente:{ f:'proj', c:[230,30,25], c2:[255,150,70], corrente:1, n:34, imp:{ c:[50,255,90], c2:[210,255,120], r:.9, sobe:1, chamas:1 }, dur:1500 },
+  infligir:{ f:'impacto', c:[170,10,30], c2:[255,90,90], r:1, n:24, escuro:1, tentaculos:1, dur:1400 },
+  choque:{ f:'impacto', c:[120,190,255], c2:[255,255,255], r:.8, n:10, arcos:6, dur:700 },
+  geloraio:{ f:'proj', c:[140,210,255], c2:[240,255,255], feixe:1, flocos:1, fumaca:1, n:26, dur:1100 },
+  veneno:{ f:'proj', c:[110,200,50], c2:[200,255,110], cabeca:.4, n:22, fumaca:1, dur:1300 },
+  necro:{ f:'impacto', c:[150,80,230], c2:[140,255,190], r:.9, n:24, sobe:1, dur:1100 },
+  mistico:{ f:'proj', c:[190,80,255], c2:[255,220,255], feixe:1, crepita:1, n:14, dur:900 },
+  inferno:{ f:'impacto', c:[50,255,90], c2:[210,255,120], r:.9, n:34, sobe:1, chamas:1, dur:1300 },
+  misseis:{ f:'proj', c:[160,130,255], c2:[255,255,255], tiros:3, curva:1.6, n:14, dur:1100 },
+  escudo:{ f:'escudo', c:[130,200,255], n:0, dur:1500 },
+  // fixo: fica no mapa como uma área (some com botão direito → Apagar)
+  adagas:{ f:'adagas', c:[225,232,245], n:0, dur:2600, fixo:{ shape:'cubo', size:5, titulo:'Nuvem de Adagas' } },
+  verdade:{ f:'anel', c:[255,215,120], c2:[255,250,220], r:3, n:24, sobe:1, dur:2200, fixo:{ shape:'circulo', size:15, titulo:'Zona da Verdade' } },
+  ardente:{ f:'proj', c:[255,110,20], c2:[255,240,170], feixe:1, flocos:1, tiros:3, curva:1.5, n:22, dur:1000 },
+  esfera:{ f:'esfera', c:[255,120,30], c2:[255,240,170], n:24, dur:2600 },
+  vampirico:{ f:'dreno', c:[200,20,40], c2:[255,120,140], n:26, dur:1500 },
+  reviver:{ f:'impacto', c:[255,220,120], c2:[255,255,255], r:1, n:30, sobe:1, pilar:1, atras:1, dur:1900 },
+  contra:{ f:'impacto', c:[120,170,255], c2:[255,255,255], r:1.2, n:16, estilhaco:1, dur:900 },
+  banir:{ f:'banir', c:[170,110,255], c2:[255,255,255], n:30, dur:1400 },
+  curamassa:{ f:'anel', c:[120,255,150], c2:[255,230,140], r:6, n:40, sobe:1, dur:2200 },
+  circulomorte:{ f:'anel', c:[120,40,170], c2:[25,0,35], r:12, n:40, escuro:1, dur:2000 },
+  dedo:{ f:'anel', c:[120,40,170], c2:[25,0,35], r:4, n:60, escuro:1, dentro:1, espiral:1, dur:1600 },
+  tempo:{ f:'anel', c:[170,185,255], c2:[230,235,255], r:30, n:0, tela:1, dur:2600, fixo:{ shape:'circulo', size:5, titulo:'Parar o Tempo' } },
+  tempofim:{ f:'anel', c:[170,185,255], c2:[230,235,255], r:30, n:0, tela:1, dentro:1, dur:1800 },   // Parar o Tempo acabando
+  palavra:{ f:'palavra', c:[255,30,50], c2:[255,200,120], n:0, dur:2400 },
+  afastar:{ f:'anel', c:[255,235,170], c2:[255,255,255], r:6, n:30, sobe:1, dur:1700 },
+  preservar:{ f:'anel', c:[130,255,160], c2:[255,230,140], r:6, n:36, sobe:1, dur:1900 },
+};
 function novaMagia(m) {
-  const n = perf.anim ? { flecha:6, fogo:46, cura:34, nuvem:16, gelo:18, raio:18, relampago:0 }[m.efeito] || 0 : 0;   // leve: sem partículas
+  const R = FXR[m.efeito], n = perf.anim ? R ? R.n : { flecha:6, fogo:46, cura:34, nuvem:16, gelo:18, raio:18, relampago:0 }[m.efeito] || 0 : 0;   // leve: sem partículas
   const parts = Array.from({ length:n }, () => ({ a:Math.random() * 6.283, v:.4 + Math.random(), r:Math.random(), d:Math.random() }));
-  return { ...m, t0:performance.now(), dur:DUR[m.efeito] || 1000, parts };
+  return { ...m, t0:performance.now(), dur:R ? R.dur : DUR[m.efeito] || 1000, parts };
+}
+const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${Math.max(0, Math.min(1, a))})`, sai = t => 1 - (1 - t) ** 2;
+function brilho(c, x, y, r, cor, a) {
+  if (r <= 0 || a <= 0) return;
+  const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rgba(cor, a)); g.addColorStop(1, rgba(cor, 0));
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+}
+function impactoEm(c, x, y, q, s, R, parts) {         // estouro no alvo; q vai de 0 a 1
+  const r = s * (R.r || .7);
+  brilho(c, x, y, r * (.6 + q * .8), R.c, (1 - q) * .8); brilho(c, x, y, r * .5 * (1 - q), R.c2, 1 - q);
+  if (R.fumaca) { c.save(); c.globalCompositeOperation = 'source-over';
+    for (const p of parts) { const d = r * (.3 + p.v * q); brilho(c, x + Math.cos(p.a) * d, y + Math.sin(p.a) * d - q * s * .3 * p.r, s * (.3 + p.r * .4) * (.6 + q), R.c, .35 * (1 - q)); }
+    c.restore();
+  } else for (const p of parts) {
+    if (R.estilhaco) {
+      const d0 = r * (.2 + q * .5), d1 = d0 + s * (.2 + p.v * .5) * (1 - q * .5);
+      c.strokeStyle = rgba(p.d > .5 ? R.c2 : R.c, 1 - q); c.lineWidth = 2; c.beginPath();
+      c.moveTo(x + Math.cos(p.a) * d0, y + Math.sin(p.a) * d0); c.lineTo(x + Math.cos(p.a) * d1, y + Math.sin(p.a) * d1); c.stroke(); continue;
+    }
+    const d = r * (.15 + p.v * sai(q)), dy = R.sobe ? -q * s * (.6 + p.v) : R.cai ? q * q * s * .8 : 0, ch = R.chamas ? .45 : 1;
+    c.fillStyle = rgba(p.d > .5 ? R.c2 : R.c, R.sobe ? Math.sin(Math.PI * Math.min(1, q * 1.3)) : 1 - q);
+    c.beginPath(); c.arc(x + Math.cos(p.a) * d * ch, y + Math.sin(p.a) * d * ch + dy, R.chamas ? 3 + p.r * 6 * (1 - q) : 1.5 + p.r * 3, 0, 7); c.fill();
+  }
+  if (R.arcos) {                                       // faíscas: raiozinhos quebrados em volta do alvo
+    c.strokeStyle = rgba(R.c2, 1 - q); c.lineWidth = 2; c.shadowColor = rgba(R.c, 1); c.shadowBlur = 10;
+    for (let i = 0; i < R.arcos; i++) {
+      let a = Math.random() * 6.283, px_ = x, py_ = y; c.beginPath(); c.moveTo(x, y);
+      for (let j = 0; j < 4; j++) { a += (Math.random() - .5) * 1.2; px_ += Math.cos(a) * r * .35; py_ += Math.sin(a) * r * .35; c.lineTo(px_, py_); }
+      c.stroke();
+    }
+    c.shadowBlur = 0;
+  }
+  if (R.tentaculos) {                                  // Infligir Ferimentos: tentáculos carmesins se contorcendo para fora do alvo
+    c.shadowColor = 'rgba(255,20,40,.9)'; c.shadowBlur = 10;
+    for (let i = 0; i < 8; i++) {
+      const a0 = i / 8 * 6.283 + (i % 2 ? .2 : -.2), L = s * 1.3 * sai(Math.min(1, q * 2.2));
+      for (let j = 0; j <= 14; j++) {
+        const u = j / 14, a2 = a0 + Math.sin(u * 4 + i + q * 6) * .5 * u;
+        c.fillStyle = rgba(j > 11 ? [255, 60, 70] : [120, 0, 20], (1 - q) * .95); c.beginPath(); c.arc(x + Math.cos(a2) * L * u, y + Math.sin(a2) * L * u, s * .07 * (1 - u) + 1, 0, 7); c.fill();
+      }
+    }
+    c.shadowBlur = 0;
+    for (const p of parts) brilho(c, x + Math.cos(p.a) * r * p.v * sai(q), y + Math.sin(p.a) * r * p.v * sai(q), s * (.25 + p.r * .3), [20, 0, 6], .45 * (1 - q));
+  }
+  if (R.pilar) {                                       // coluna de luz que desce sobre o alvo
+    if (R.atras) brilho(c, x, y, s * 1.3, R.c, .55 * Math.sin(Math.PI * q));
+    const g = c.createLinearGradient(x, y - s * 3, x, y); g.addColorStop(0, rgba(R.c2, 0)); g.addColorStop(1, rgba(R.c, .7 * Math.sin(Math.PI * q)));
+    c.fillStyle = g; c.fillRect(x - s * .45, y - s * 3, s * .9, s * 3);
+  }
+  if (R.atras) {                                       // a aura fica atrás do personagem: abre um buraco do tamanho do token
+    c.save(); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(x, y, s * .44, 0, 7); c.fill(); c.restore();
+  }
+}
+function desenharFxr(c, m, k, s, R) {
+  const X = m.x * s, Y = m.y * s;
+  if (R.escuro) c.globalCompositeOperation = 'source-over';
+  if (R.f === 'impacto') return impactoEm(c, X, Y, k, s, R, m.parts);
+  if (R.f === 'proj') {                                // de quem lança até o alvo: bolinhas com rastro ou feixe; depois o estouro
+    const X2 = m.x2 * s, Y2 = m.y2 * s, dx = X2 - X, dy = Y2 - Y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, tiros = R.tiros || 1, VOO = .45;
+    const ponto = (i, t) => { const o = (i - (tiros - 1) / 2) * (R.curva || 0) * s * Math.sin(Math.PI * t); return [X + dx * t + nx * o, Y + dy * t + ny * o]; };
+    let bateu = 0;
+    for (let i = 0; i < tiros; i++) {
+      const t0 = i * .07, kk = (k - t0) / VOO; if (kk <= 0) continue;
+      if (R.feixe) {
+        const t = Math.min(1, kk * 1.6), vivo = k < .6 ? 1 : 1 - (k - .6) / .4, passos = R.crepita || R.curva ? 16 : 1;
+        c.lineCap = 'round'; c.shadowColor = rgba(R.c, 1); c.shadowBlur = 14;
+        for (const [w, cor, a] of [[s * .22, R.c, .45], [s * .08, R.c2, 1]]) {
+          c.strokeStyle = rgba(cor, a * vivo); c.lineWidth = w; c.beginPath(); c.moveTo(X, Y);
+          for (let j = 1; j <= passos; j++) { const [px_, py_] = ponto(i, t * j / passos), tr = R.crepita && j < passos ? (Math.random() - .5) * s * .25 : 0; c.lineTo(px_ + nx * tr, py_ + ny * tr); }
+          c.stroke();
+        }
+        c.shadowBlur = 0;
+      } else if (kk < 1 && !R.corrente) {
+        const [hx, hy] = ponto(i, kk), cab = s * (R.cabeca || .25);
+        for (let j = 1; j <= 6; j++) { const [tx, ty] = ponto(i, Math.max(0, kk - j * .035)); brilho(c, tx, ty, cab * (1 - j / 8), R.c, .5 * (1 - j / 7)); }
+        brilho(c, hx, hy, cab * 1.4, R.c, .9); brilho(c, hx, hy, cab * .6, R.c2, 1);
+      }
+      if (R.flocos) {                                  // flocos de gelo (ou brasas) soltando do feixe e caindo devagar
+        const alc = Math.min(1, kk * 1.6), vivo = k < .6 ? 1 : 1 - (k - .6) / .4;
+        for (const p of m.parts) { const tt = p.d * alc, [bx, by] = ponto(i, tt), dr = (p.r - .5) * s * .5 * k;
+          c.fillStyle = rgba(p.v > .9 ? R.c : R.c2, vivo * (.5 + p.r * .5)); c.beginPath(); c.arc(bx + nx * dr, by + ny * dr + k * s * .3 * p.v, 1 + p.v * 1.5, 0, 7); c.fill(); }
+      }
+      if (R.corrente) {                                // corrente que chicoteia até o alvo e fica esticada um instante
+        const fim = Math.min(1, kk), vivo = kk < 1 ? 1 : 1 - Math.min(1, (k - VOO) / (1 - VOO) * 1.4), elos = Math.max(4, L * fim / (s * .16) | 0);
+        c.shadowColor = rgba(R.c, 1); c.shadowBlur = 10; c.lineWidth = 2.5; c.strokeStyle = rgba(R.c2, vivo);
+        for (let j = 0; j < elos; j++) {
+          const tt = fim * (j + .5) / elos, o = Math.sin(tt * Math.PI * 3 - k * 20) * s * .15 * Math.max(0, 1 - kk) * Math.sin(Math.PI * tt);
+          c.save(); c.translate(X + dx * tt + nx * o, Y + dy * tt + ny * o); c.rotate(Math.atan2(dy, dx));
+          c.beginPath(); c.ellipse(0, 0, s * .09, j % 2 ? s * .015 : s * .05, 0, 0, 7); c.stroke(); c.restore();
+        }
+        c.shadowBlur = 0; brilho(c, X + dx * fim, Y + dy * fim, s * .3, R.c, vivo * .8);
+      }
+      if (kk >= 1) bateu = Math.max(bateu, (k - t0 - VOO) / (1 - t0 - VOO));
+    }
+    if (bateu > 0) impactoEm(c, X2, Y2, bateu, s, R.imp ? { ...R, ...R.imp } : R, m.parts);
+  } else if (R.f === 'dreno') {                        // Toque Vampírico: a vida sai do alvo e vem para quem lança
+    const X2 = m.x2 * s, Y2 = m.y2 * s, dx = X - X2, dy = Y - Y2, L = Math.hypot(dx, dy) || 1;
+    brilho(c, X2, Y2, s * .8, R.c, .7 * (1 - k));
+    for (const p of m.parts) {
+      const t = (k - p.d * .4) / .6; if (t <= 0 || t >= 1) continue;
+      const o = Math.sin(Math.PI * t) * s * .5 * (p.r - .5), e = sai(t);
+      c.fillStyle = rgba(p.r > .5 ? R.c2 : R.c, Math.sin(Math.PI * t)); c.beginPath();
+      c.arc(X2 + dx * e - dy / L * o, Y2 + dy * e + dx / L * o, 2 + p.v * 2, 0, 7); c.fill();
+    }
+    if (k > .5) brilho(c, X, Y, s * .8, R.c2, .6 * Math.sin(Math.PI * (k - .5) / .5));
+  } else if (R.f === 'anel') {                         // ondas que se abrem (ou fecham, em Palavra de Poder) a partir do ponto
+    const Rm = R.r * s;
+    if (R.tela) {                                      // Parar o Tempo: o mapa todo desbota e um relógio gira ao contrário
+      c.fillStyle = rgba(R.c, .2 * Math.sin(Math.PI * k)); c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+      c.strokeStyle = rgba(R.c2, Math.sin(Math.PI * k)); c.lineWidth = 3;
+      for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 - k * 2, r2 = s * (i % 3 ? 1.8 : 2.1); c.beginPath(); c.moveTo(X + Math.cos(a) * s * 1.6, Y + Math.sin(a) * s * 1.6); c.lineTo(X + Math.cos(a) * r2, Y + Math.sin(a) * r2); c.stroke(); }
+      c.beginPath(); c.moveTo(X, Y); c.lineTo(X + Math.cos(-k * 6 - 1.57) * s * 1.3, Y + Math.sin(-k * 6 - 1.57) * s * 1.3); c.stroke();
+    }
+    if (R.escuro) { c.fillStyle = rgba(R.c2, .45 * Math.sin(Math.PI * k)); c.beginPath(); c.arc(X, Y, Rm * sai(Math.min(1, k / .7)), 0, 7); c.fill(); }
+    else brilho(c, X, Y, Rm * sai(Math.min(1, k / .6)), R.c, .25 * (1 - k));
+    for (let w = 0; w < 3; w++) {
+      const kk = (k - w * .12) / .7; if (kk <= 0 || kk >= 1) continue;
+      c.strokeStyle = rgba(w % 2 ? R.c2 : R.c, 1 - kk); c.lineWidth = s * (R.escuro ? .3 : .12);
+      c.beginPath(); c.arc(X, Y, Math.max(1, R.dentro ? Rm * (1 - sai(kk)) : Rm * sai(kk)), 0, 7); c.stroke();
+    }
+    for (const p of m.parts) {
+      let px_, py_, a;
+      if (R.dentro) { const d = Rm * (1 - sai(Math.min(1, k / .7))) * (.5 + p.v * .5), g = p.a + k * (R.espiral ? 9 : 3); px_ = X + Math.cos(g) * d; py_ = Y + Math.sin(g) * d; a = k < .7 ? 1 : 0; }
+      else if (R.sobe) { px_ = X + Math.cos(p.a) * Rm * p.r; py_ = Y + Math.sin(p.a) * Rm * p.r - k * s * (.5 + p.v); a = Math.sin(Math.PI * k); }
+      else { const d = Rm * sai(k) * p.r; px_ = X + Math.cos(p.a) * d; py_ = Y + Math.sin(p.a) * d; a = 1 - k; }
+      c.fillStyle = rgba(p.d > .5 ? R.c2 : R.c, a); c.beginPath(); c.arc(px_, py_, R.escuro ? 4 + p.r * 6 : 1.5 + p.r * 2.5, 0, 7); c.fill();
+    }
+    if (R.dentro && k > .6) brilho(c, X, Y, s * (.4 + (k - .6) * 3), R.c2, (1 - k) / .4);
+  } else if (R.f === 'escudo') {                       // Escudo Arcano: hexágono de energia em volta de quem lança
+    const a = Math.sin(Math.PI * k), r = s * .85;
+    const hex = (x, y, rr) => { c.beginPath(); for (let i = 0; i < 6; i++) { const t = k * 1.2 + i * Math.PI / 3; c.lineTo(x + Math.cos(t) * rr, y + Math.sin(t) * rr); } c.closePath(); };
+    if (k < .2) brilho(c, X, Y, r * 1.3, R.c, (1 - k / .2) * .6);
+    c.shadowColor = rgba(R.c, 1); c.shadowBlur = 12; c.lineWidth = 3;
+    hex(X, Y, r); c.fillStyle = rgba(R.c, .15 * a); c.fill(); c.strokeStyle = rgba(R.c, a); c.stroke();
+    c.lineWidth = 1.5; c.strokeStyle = rgba(R.c, .5 * a);
+    for (let i = 0; i < 6; i++) { const t = k * 1.2 + i * Math.PI / 3 + Math.PI / 6; hex(X + Math.cos(t) * r * .5, Y + Math.sin(t) * r * .5, r * .26); c.stroke(); }
+    c.shadowBlur = 0;
+  } else if (R.f === 'adagas') {                       // Nuvem de Adagas: lâminas girando num cubo de 5 ft
+    const a = Math.min(1, k * 5, (1 - k) * 4);
+    c.strokeStyle = rgba(R.c, .35 * a); c.lineWidth = 1.5; c.strokeRect(X - s / 2, Y - s / 2, s, s);
+    c.shadowColor = rgba(R.c, 1); c.shadowBlur = 8; c.fillStyle = rgba(R.c, a);
+    for (let i = 0; i < 8; i++) {
+      const t = k * 14 + i * Math.PI / 4, rr = s * (.24 + .1 * Math.sin(k * 20 + i));
+      c.save(); c.translate(X + Math.cos(t) * rr, Y + Math.sin(t) * rr); c.rotate(t + Math.PI / 2 * (i % 2 ? 1 : -1));
+      c.beginPath(); c.moveTo(0, -s * .16); c.lineTo(s * .035, s * .08); c.lineTo(-s * .035, s * .08); c.closePath(); c.fill(); c.restore();
+    }
+    c.shadowBlur = 0;
+  } else if (R.f === 'esfera') {                       // Esfera Flamejante: bola de fogo de 5 ft que tremula e solta brasas
+    const a = Math.min(1, k * 6, (1 - k) * 4), r = s * .8 * Math.min(1, k * 6) * (1 + .08 * Math.sin(k * 60));
+    brilho(c, X, Y, r * 2.4, R.c, .4 * a); brilho(c, X, Y, r, R.c, a); brilho(c, X, Y, r * .5, R.c2, a);
+    for (const p of m.parts) { const t = (k * 3 + p.d) % 1; c.fillStyle = rgba(p.r > .5 ? R.c2 : R.c, (1 - t) * a); c.beginPath(); c.arc(X + Math.cos(p.a) * r * .6 * p.r, Y - t * s * 1.2, 1.5 + p.r * 2, 0, 7); c.fill(); }
+  } else if (R.f === 'palavra') {                     // Palavra de Poder: Matar — a mesa escurece, runas fecham no alvo, clarão, onda e rachaduras
+    const BAT = .35, W = c.canvas.width, H = c.canvas.height;
+    c.save(); c.globalCompositeOperation = 'source-over'; c.fillStyle = `rgba(0,0,0,${.6 * Math.min(1, k / .2) * (k < .8 ? 1 : (1 - k) / .2)})`; c.fillRect(0, 0, W, H); c.restore();
+    if (k < BAT) {
+      const q = k / BAT; c.lineWidth = s * .06;
+      for (const [f, v] of [[1, 1], [.72, -1.4]]) {
+        c.setLineDash([s * .3, s * .12]); c.lineDashOffset = v * q * s * 4; c.strokeStyle = rgba(R.c, .9);
+        c.beginPath(); c.arc(X, Y, s * (3 - 2.4 * sai(q)) * f, 0, 7); c.stroke();
+      }
+      c.setLineDash([]); brilho(c, X, Y, s * (.3 + .6 * q), R.c, .9 * q);
+    } else {
+      const q = (k - BAT) / (1 - BAT);
+      if (q < .2) { c.fillStyle = rgba([255, 255, 255], 1 - q * 5); c.fillRect(0, 0, W, H); }
+      for (const w of [0, .08]) { const kk = Math.max(0, q - w); c.strokeStyle = rgba(R.c, 1 - kk); c.lineWidth = s * .25 * (1 - kk) + 1; c.beginPath(); c.arc(X, Y, s * 12 * sai(kk) + 1, 0, 7); c.stroke(); }
+      c.shadowColor = rgba(R.c, 1); c.shadowBlur = 12; c.lineWidth = 3; c.strokeStyle = rgba(R.c2, 1 - q);
+      for (let i = 0; i < 9; i++) {
+        const g = i / 9 * 6.283 + .3 * Math.sin(i * 7), L = s * (1.5 + (i * .53 % 1) * 2) * sai(Math.min(1, q * 3));
+        c.beginPath(); c.moveTo(X, Y);
+        for (let j = 1; j <= 6; j++) { const u = j / 6, o = Math.sin(i * 13 + j * 5) * s * .25 * u; c.lineTo(X + Math.cos(g) * L * u - Math.sin(g) * o, Y + Math.sin(g) * L * u + Math.cos(g) * o); }
+        c.stroke();
+      }
+      c.shadowBlur = 0; brilho(c, X, Y, s * 1.2 * (1 - q), R.c2, 1 - q);
+    }
+  } else if (R.f === 'banir') {                        // Banimento: espiral que suga o alvo e some num clarão
+    if (k < .7) for (const p of m.parts) {
+      const d = s * 1.6 * (1 - sai(k / .7)) * (.4 + p.v * .6), t = p.a + k * 8;
+      c.fillStyle = rgba(p.d > .5 ? R.c2 : R.c, 1); c.beginPath(); c.arc(X + Math.cos(t) * d, Y + Math.sin(t) * d, 1.5 + p.r * 2.5, 0, 7); c.fill();
+    }
+    c.strokeStyle = rgba(R.c, 1 - k); c.lineWidth = 3; c.beginPath(); c.arc(X, Y, Math.max(1, s * 1.2 * (1 - k)), 0, 7); c.stroke();
+    if (k > .65) brilho(c, X, Y, s * (.2 + (k - .65) * 3), R.c2, (1 - k) / .35);
+  }
 }
 function desenharMagia(c, m, k, s) {
   const X = m.x * s, Y = m.y * s;
   c.save(); c.globalCompositeOperation = 'lighter';
+  if (FXR[m.efeito]) { desenharFxr(c, m, k, s, FXR[m.efeito]); c.restore(); return; }
   if (m.efeito === 'golpe') {                     // ataque corpo a corpo: um corte em arco sobre o alvo
     const kk = Math.max(0, (k - .2) / .8); if (!kk) { c.restore(); return; }   // espera o token avançar
     const R = s * .8, ini = -.9, fim = .9;
@@ -1598,6 +1906,51 @@ function desenharMagia(c, m, k, s) {
   }
   c.restore();
 }
+function pararTempo(pg, s) {
+  const a = naPagina('aoe', pg).find(([, o]) => o.fx === 'tempo'), livre = a && a[1].tok;
+  $('tempo').classList.toggle('on', !!a);
+  for (const e of board.querySelectorAll('.tok.livre')) if (e.dataset.id !== livre) e.classList.remove('livre');
+  if (livre) board.querySelector(`.tok[data-id="${CSS.escape(livre)}"]`)?.classList.add('livre');
+}
+function adaga(c, x, y, ang, L) {                      // lâmina prateada, guarda dourada, cabo de couro
+  c.save(); c.translate(x, y); c.rotate(ang);
+  const g = c.createLinearGradient(0, -L * .06, 0, L * .06); g.addColorStop(0, '#ffffff'); g.addColorStop(.5, '#c9d2dc'); g.addColorStop(1, '#7d8896');
+  c.fillStyle = g; c.beginPath(); c.moveTo(L * .5, 0); c.lineTo(-L * .05, -L * .06); c.lineTo(-L * .05, L * .06); c.closePath(); c.fill();
+  c.strokeStyle = '#5c6672'; c.lineWidth = 1; c.beginPath(); c.moveTo(-L * .03, 0); c.lineTo(L * .32, 0); c.stroke();
+  c.fillStyle = '#c9a25a'; c.fillRect(-L * .09, -L * .14, L * .04, L * .28);
+  c.fillStyle = '#5a3a22'; c.fillRect(-L * .3, -L * .035, L * .21, L * .07);
+  c.fillStyle = '#c9a25a'; c.beginPath(); c.arc(-L * .32, 0, L * .05, 0, 7); c.fill();
+  c.restore();
+}
+function desenharFixo(c, a, T, s) {                    // efeitos contínuos (áreas com fx), em loop até apagarem a área
+  const R = FXR[a.fx]; c.save();
+  if (a.fx === 'adagas') {                             // cubo de 5 ft: três anéis de adagas girando em sentidos alternados
+    const X = (a.x + .5) * s, Y = a.y * s;
+    for (const [rf, n, v] of [[.13, 3, 4.2], [.33, 6, -2.6]]) for (let i = 0; i < n; i++) {
+      const ang = T * v + i * 6.283 / n + rf * 9, x = X + Math.cos(ang) * rf * s, y = Y + Math.sin(ang) * rf * s, dir = ang + Math.sign(v) * Math.PI / 2;
+      c.strokeStyle = 'rgba(220,230,245,.28)'; c.lineWidth = 2; c.beginPath();
+      c.arc(X, Y, rf * s, v > 0 ? ang - .6 : ang, v > 0 ? ang : ang + .6); c.stroke();
+      c.shadowColor = '#000a'; c.shadowBlur = 4; adaga(c, x, y, dir, s * .36); c.shadowBlur = 0;
+    }
+  } else if (a.fx === 'verdade') {                     // esfera de 15 ft: cúpula dourada, runas girando e luzinhas subindo
+    const X = a.x * s, Y = a.y * s, Rm = 3 * s; c.globalCompositeOperation = 'lighter';
+    brilho(c, X, Y, Rm, R.c, .13);
+    c.lineWidth = s * .06; c.setLineDash([s * .25, s * .15]);
+    c.lineDashOffset = -T * s * .6; c.strokeStyle = rgba(R.c, .55 + .2 * Math.sin(T * 2)); c.beginPath(); c.arc(X, Y, Rm * .97, 0, 7); c.stroke();
+    c.lineDashOffset = T * s * .4; c.strokeStyle = rgba(R.c2, .3); c.beginPath(); c.arc(X, Y, Rm * .84, 0, 7); c.stroke(); c.setLineDash([]);
+    for (let i = 0; i < 18; i++) {
+      const f = (T * .25 + i / 18) % 1, ang = i * 2.39, rr = Rm * ((i * .37) % 1) * .9;
+      c.fillStyle = rgba(i % 2 ? R.c2 : R.c, Math.sin(Math.PI * f) * .8); c.beginPath(); c.arc(X + Math.cos(ang) * rr, Y + Math.sin(ang) * rr - f * s * .8, 2, 0, 7); c.fill();
+    }
+  } else if (a.fx === 'tempo') {                       // relógio girando ao contrário em volta de quem parou o tempo
+    const t = objs[a.tok], [cx, cy] = t && t.page === a.page ? centro(t) : [a.x, a.y], X = cx * s, Y = cy * s;
+    c.globalCompositeOperation = 'lighter'; c.strokeStyle = rgba(R.c2, .6); c.lineWidth = 3;
+    c.beginPath(); c.arc(X, Y, s * 1.9, 0, 7); c.stroke();
+    for (let i = 0; i < 12; i++) { const g = i / 12 * 6.283 - T * .5, r2 = s * (i % 3 ? 1.55 : 1.4); c.beginPath(); c.moveTo(X + Math.cos(g) * s * 1.75, Y + Math.sin(g) * s * 1.75); c.lineTo(X + Math.cos(g) * r2, Y + Math.sin(g) * r2); c.stroke(); }
+    for (const [v, L] of [[-1.2, 1.25], [-.1, .85]]) { const g = T * v - 1.57; c.beginPath(); c.moveTo(X + Math.cos(g) * s * .55, Y + Math.sin(g) * s * .55); c.lineTo(X + Math.cos(g) * s * L, Y + Math.sin(g) * s * L); c.stroke(); }
+  }
+  c.restore();
+}
 let animando = false;
 function desenharFx() {
   const pg = paginaAtual(), s = px(), c = ajustarCanvas(fxc, pg, s), agora = performance.now();
@@ -1612,6 +1965,9 @@ function desenharFx() {
     }
     c.globalAlpha = 1;
   }
+  const fixos = naPagina('aoe', pg).filter(([, a]) => a.fx && FXR[a.fx]);
+  for (const [, a] of fixos) desenharFixo(c, a, perf.anim ? agora / 1000 : 0, s);
+  pararTempo(pg, s);
   for (const m of magias) desenharMagia(c, m, (agora - m.t0) / m.dur, s);
   for (const r of Object.values(reguas)) {
     const a = [Math.floor(r.x) + .5, Math.floor(r.y) + .5], b = [Math.floor(r.x2) + .5, Math.floor(r.y2) + .5];
@@ -1624,7 +1980,7 @@ function desenharFx() {
     c.fillStyle = '#141217e0'; c.beginPath(); c.roundRect(lx, ly, w, 24, 6); c.fill();
     c.fillStyle = passou ? '#ff6b57' : r.color; c.fillText(txt, lx + 7, ly + 17);
   }
-  if ((pings.length || magias.length) && !animando) { animando = true; requestAnimationFrame(() => { animando = false; desenharFx(); }); }
+  if ((pings.length || magias.length || (fixos.length && perf.anim)) && !animando) { animando = true; requestAnimationFrame(() => { animando = false; desenharFx(); }); }
 }
 function quadrado(e) { const b = board.getBoundingClientRect(), s = px(); return { x:(e.clientX - b.left) / s, y:(e.clientY - b.top) / s }; }
 board.addEventListener('dblclick', e => {
@@ -1898,13 +2254,17 @@ function menuToken(id, parte, e) {                   // parte: 'config' (iniciat
   if (parte === 'config') { const ini = el('button', '', 'Rolar iniciativa'); ini.dataset.a = 'ini'; menu.appendChild(ini); }
   const f = t.ficha && objs[t.ficha];
   if (parte === 'cond') {
-    const marcas = el('div', 'marcas'), atuais = condDe(t);
-    for (const c of CONDICOES) {
-      const b = el('button', atuais.includes(c) ? 'on' : '');
-      b.innerHTML = condSvg(c) + `<span>${c}</span>`; b.setAttribute('aria-pressed', atuais.includes(c));
-      b.type = 'button'; b.title = c; b.dataset.cond = c; b.style.setProperty('--tom', condTom(c)); marcas.appendChild(b);
+    const atuais = condDe(t);
+    for (const [titulo, lista] of [['', CONDICOES], ['Outros', Object.keys(OUTRAS)]]) {
+      const marcas = el('div', 'marcas');
+      for (const c of lista) {
+        const b = el('button', atuais.includes(c) ? 'on' : '');
+        b.innerHTML = condSvg(c) + `<span>${c}</span>`; b.setAttribute('aria-pressed', atuais.includes(c));
+        b.type = 'button'; b.title = OUTRAS[c] ? `${c}: ${OUTRAS[c]}` : c; b.dataset.cond = c; b.style.setProperty('--tom', condTom(c)); marcas.appendChild(b);
+      }
+      if (titulo) menu.appendChild(el('h5', 'marcas-tit', titulo));
+      menu.appendChild(marcas);
     }
-    menu.appendChild(marcas);
   } else {
   const atual = Object.keys(LUZES).find(k => JSON.stringify(LUZES[k]) === JSON.stringify(t.luz || null)) || 'nenhuma';
   const lz = el('label', '', 'Luz que carrega '); lz.appendChild(opcoes(el('select'), Object.entries(NOMES_LUZ), atual)).dataset.campo = 'luz';
@@ -1986,16 +2346,21 @@ function menuDaArea(e) {
   });
   const texto = souGM() && naPagina('texto', pg).reverse().find(([, t]) => p.x > t.x - .3 && p.x < t.x + (t.txt || '').length * (t.tam || .45) * .6 && Math.abs(p.y - t.y) < .4);
   const traco = souGM() && naPagina('desenho', pg).reverse().find(([, d]) => pertoDoTraco(d));
-  const alvo = luz || area || texto || traco; if (!alvo) return;
+  const tempo = naPagina('aoe', pg).find(([, a]) => a.fx === 'tempo');   // Parar o Tempo vale para o mapa todo
+  const alvo = luz || area || texto || traco || tempo; if (!alvo) return;
   const [id, o] = alvo; if (!meu(o)) return;
   e.preventDefault();
   menu.innerHTML = '';
   const nomes = { circulo:'Esfera', cone:'Cone', cubo:'Cubo', linha:'Linha', luz:'Luz', dancantes:'Luzes dançantes', escuridao:'Escuridão' };
-  menu.appendChild(el('h4', '', o.type === 'texto' ? 'Texto' : o.type === 'desenho' ? 'Desenho' : `${nomes[o.shape || o.nome] || 'Magia'} de ${(o.owner || [])[0] || 'Mestre'}`));
+  menu.appendChild(el('h4', '', o.type === 'texto' ? 'Texto' : o.type === 'desenho' ? 'Desenho' : `${o.titulo || nomes[o.shape || o.nome] || 'Magia'} de ${(o.owner || [])[0] || 'Mestre'}`));
   const del = el('button', '', 'Apagar'); del.dataset.a = 'del'; menu.appendChild(del);
   abrirMenu(e);
   menu.onchange = null;
-  menu.onclick = ev => { if (ev.target.dataset.a === 'del') { menu.hidden = true; enviar({ op:'destroy', id }); } };
+  menu.onclick = ev => {
+    if (ev.target.dataset.a !== 'del') return;
+    menu.hidden = true; enviar({ op:'destroy', id });
+    if (o.fx === 'tempo') { const t = objs[o.tok], [x, y] = t && t.page === pg.id ? centro(t) : [o.x, o.y]; postar('/fx', { kind:'magia', efeito:'tempofim', page:pg.id, x, y }); }
+  };
 }
 addEventListener('pointerdown', e => {
   if (!menu.contains(e.target)) menu.hidden = true;
@@ -2025,7 +2390,7 @@ function todosPara(pid) {
 let assinaturaMapa = '';
 function renderMapa(pg) {
   const pags = doTipo('page'), todosJog = doTipo('player').filter(([, p]) => !p.gm).map(([, p]) => p), jogs = todosJog.map(p => p.name).sort();
-  const sig = JSON.stringify([pg.id, verComo, mesa().page, mesa().onde, pags.map(([id, p]) => [id, p.name, p.w, p.h, p.img, p.grade, (p.fog || []).filter(Boolean).length, p.luzModo, p.explorer, p.luzes, p.apagadas]), todosJog.map(p => [p.name, p.online])]);
+  const sig = JSON.stringify([pg.id, verComo, mesa().page, mesa().onde, pags.map(([id, p]) => [id, p.name, p.w, p.h, p.img, p.grade, (p.fog || []).filter(Boolean).length, p.luzModo, p.explorer, p.luzes, p.apagadas, p.filtro]), todosJog.map(p => [p.name, p.online])]);
   if (sig === assinaturaMapa) return;               // não refaz enquanto um select está aberto
   assinaturaMapa = sig;
   const box = $('aba-mapa'); box.innerHTML = '';
@@ -2081,6 +2446,11 @@ function renderMapa(pg) {
   l.appendChild(opcoes(el('select'), [['', 'Desligada'], ['dia', 'Dia'], ['noite', 'Noite']], luzModo(pg))).dataset.campo = 'luzModo';
   l = linha(false); texto(l, 'Explorer', 'jogadores lembram, em cinza, onde já estiveram');
   const ex = Object.assign(el('input'), { type:'checkbox', checked:pg.explorer !== false }); ex.dataset.campo = 'explorer'; l.appendChild(ex);
+  tit('Filtro do mapa');
+  const fl = pg.filtro || {};
+  l = linha(false); texto(l, 'Estilo', 'todos veem; os tokens não mudam');
+  l.appendChild(opcoes(el('select'), [...(filtroPreset(fl) ? [] : [['', 'Personalizado']]), ...Object.entries(FILTROS).map(([k, [n]]) => [k, n])], filtroPreset(fl))).dataset.campo = 'filtroPreset';
+  for (const [k, nome, min, max, d] of FILTRO_CAMPOS) { l = linha(false); texto(l, nome); campo(l, 'range', '', { filtro:k }, { min, max, step:1, style:'flex:2' }).value = fl[k] ?? d; }   // value depois de min/max (senão o range corta)
   const luzes = pg.luzes || [], apag = pg.apagadas || {};
   tit('Luzes dos props' + (luzes.length ? ` (${luzes.filter(z => !apag[z.id]).length}/${luzes.length} acesas)` : ''));
   if (!luzes.length) box.appendChild(el('p', 'dica', 'Nenhum prop com luz neste andar. No MonTT, selecione um prop, escolha “Luz no Nothic” e reenvie o andar.'));
@@ -2168,8 +2538,11 @@ abaMapa.onchange = e => {
   if (t.dataset.jog) jogadorPara(t.dataset.jog, t.value);
   if (t.dataset.campo === 'luzModo') enviar({ op:'change', id:pg.id, props:{ luzModo:t.value } });
   if (t.dataset.campo === 'explorer') enviar({ op:'change', id:pg.id, props:{ explorer:t.checked } });
+  if (t.dataset.campo === 'filtroPreset' && FILTROS[t.value]) enviar({ op:'change', id:pg.id, props:{ filtro:filtroAtivo(FILTROS[t.value][1]) ? { ...FILTROS[t.value][1] } : null } });
+  if (t.dataset.filtro) enviar({ op:'change', id:pg.id, props:{ filtro:{ ...pg.filtro, [t.dataset.filtro]:+t.value } } });
   if (t.dataset.luz) { const a = { ...(pg.apagadas || {}) }; if (t.checked) delete a[t.dataset.luz]; else a[t.dataset.luz] = true; enviar({ op:'change', id:pg.id, props:{ apagadas:a } }); }
 };
+abaMapa.oninput = e => { const k = e.target.dataset.filtro; if (k) pintarFiltro({ ...paginaAtual().filtro, [k]:+e.target.value }); };   // prévia enquanto arrasta; solta = vai para todos
 $('luzModo').onchange = e => enviar({ op:'change', id:paginaAtual().id, props:{ luzModo:e.target.value } });
 $('explorer').onchange = e => enviar({ op:'change', id:paginaAtual().id, props:{ explorer:e.target.checked } });
 $('verComo').onchange = e => { verComo = e.target.value; render(); };
@@ -2182,6 +2555,7 @@ $('addTok').onclick = async () => {
 /* ---- diário: fichas (5e) e handouts ---- */
 const ATR = [['for', 'Força'], ['des', 'Destreza'], ['con', 'Constituição'], ['int', 'Inteligência'], ['sab', 'Sabedoria'], ['car', 'Carisma']];
 const NOME_ATR = Object.fromEntries(ATR);
+// REGRA D&D: perícias e o atributo de cada uma
 const PERICIAS = { acrobacia:['Acrobacia', 'des'], adestrar:['Adestrar animais', 'sab'], arcanismo:['Arcanismo', 'int'], atletismo:['Atletismo', 'for'],
   atuacao:['Atuação', 'car'], enganacao:['Enganação', 'car'], furtividade:['Furtividade', 'des'], historia:['História', 'int'],
   intimidacao:['Intimidação', 'car'], intuicao:['Intuição', 'sab'], investigacao:['Investigação', 'int'], medicina:['Medicina', 'sab'],
@@ -2373,6 +2747,7 @@ function novoObjeto(type, props) {
   abrirQuandoChegar = id;
   enviar({ op:'add', type, id, props });
 }
+// REGRA D&D: valores iniciais de ficha, statblock e aliado (atributos, CA, PV, ND...)
 $('novaFicha').onclick = async () => {
   const nome = await perguntar('Nome do personagem:'); if (!nome) return;
   novoObjeto('character', { name:nome, owner:souGM() ? [] : [eu.nome], ver:[],
@@ -2383,6 +2758,38 @@ $('novoStatblock').onclick = async () => {
   novoObjeto('character', { name:nome, owner:[], ver:[], attrs:{ ficha:'statblock', tag:'foe', tamanho:'Médio', tipo:'humanoide', tendencia:'neutro',
     ca:12, dados_vida:'2d8', pv:9, pvmax:9, desloc:30, for:10, des:10, con:10, int:10, sab:10, car:10, nd:'1/4', prof:2, lendarias_n:3 } });
   fichaAba = 'sb-editar';
+};
+// Starter Pack: o catálogo fica em starter/statblocks.json; só o que o mestre escolhe entra na campanha
+// starter/livro.json (opcional, fora do git): statblocks que não são do SRD, passados à mão do livro; se existir, entra no catálogo
+$('doPacote').onclick = async () => {
+  let pack; try { pack = await (await fetch('starter/statblocks.json')).json(); } catch { return avisar('Não achei starter/statblocks.json'); }
+  pack = pack.concat(await fetch('starter/livro.json').then(r => r.ok ? r.json() : [], () => []));
+  // vem no .zip de imagens: artes de cada statblock e grupos avulsos (espécies, classes); sem ele, só os statblocks
+  const { statblocks:toks = {}, grupos = {} } = await fetch('starter/img/tokens.json').then(r => r.ok ? r.json() : {}, () => ({}));
+  const busca = $('pacBusca'), lista = $('pacLista'), nTok = n => n ? ` · ${n} token${n > 1 ? 's' : ''}` : '';
+  const tem = n => doTipo('character').some(([, c]) => c.name === n && ehStatblock(c));
+  const temG = g => grupos[g].every(t => doTipo('modelo').some(([, m]) => m.img === '/' + t.img));
+  const desenhar = () => {
+    const q = busca.value.trim().toLowerCase();
+    lista.innerHTML = Object.keys(grupos).map(g => !g.toLowerCase().includes(q) ? '' : `<button type="button" data-g="${escH(g)}" ${temG(g) ? 'disabled' : ''}>
+      <span>${escH(g)}</span><small>${temG(g) ? '✓ na campanha' : `só tokens${nTok(grupos[g].length)}`}</small></button>`).join('')
+      + pack.map((s, i) => !s.name.toLowerCase().includes(q) ? '' : `<button type="button" data-i="${i}" ${tem(s.name) ? 'disabled' : ''}>
+      <span>${escH(s.name)}</span><small>${tem(s.name) ? '✓ na campanha' : `ND ${escH(s.attrs.nd)} · ${escH(s.attrs.tipo)}${nTok((toks[s.name] || []).length)}`}</small></button>`).join('');
+  };
+  const modelo = props => enviar({ op:'add', type:'modelo', id:'m-' + crypto.randomUUID().slice(0, 12), props });
+  lista.onclick = e => {
+    const b = e.target.closest('[data-i], [data-g]'); if (!b || b.disabled) return;
+    if (b.dataset.g) {                                  // grupo avulso: só os modelos, numa pasta com o nome do grupo
+      const g = b.dataset.g;
+      for (const t of grupos[g]) if (!doTipo('modelo').some(([, m]) => m.img === '/' + t.img)) modelo({ name:t.n, img:'/' + t.img, n:1, kind:g === 'Classes' ? 'hero' : 'npc', pasta:g });
+    } else {
+      const s = pack[b.dataset.i], cid = 'c-' + crypto.randomUUID().slice(0, 12), imgs = toks[s.name] || [];
+      enviar({ op:'add', type:'character', id:cid, props:structuredClone(s) });
+      imgs.forEach((img, i) => modelo({ name:imgs.length > 1 ? `${s.name} ${i + 1}` : s.name, img:'/' + img, n:TAMANHO_N[s.attrs.tamanho] || 1, ficha:cid, kind:s.attrs.tag, pasta:'Starter Pack' }));
+    }
+    b.disabled = true; b.querySelector('small').textContent = '✓ adicionado';
+  };
+  busca.oninput = desenhar; busca.value = ''; desenhar(); $('pacote').showModal();
 };
 $('novoAliado').onclick = async () => {
   const nome = await perguntar('Nome do aliado:'); if (!nome) return;
@@ -2430,6 +2837,7 @@ function abrir(id) {
   }
   assinaturaDiario = ''; render(); preencher();
 }
+// REGRA D&D: ficha de personagem 5e inteira (daqui até o statblock)
 /* ---- ficha de D&D 5e no modelo da ficha 2024 do Roll20 ---- */
 let fichaAba = 'combate';
 const abertas = new Set();                              // linhas com os detalhes à mostra ("magias:3"); só nesta tela
@@ -2441,8 +2849,23 @@ const ABREV = { for:'FOR', des:'DES', con:'CON', int:'INT', sab:'SAB', car:'CAR'
 const MOEDAS = [['pc', 'Cobre'], ['pp', 'Prata'], ['pe', 'Electro'], ['po', 'Ouro'], ['pl', 'Platina']];
 const XP_NIVEL = [0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000, 120000, 140000, 165000, 195000, 225000, 265000, 305000, 355000];
 // condições: mesmo ícone e cor por família do Light Screen (sentidos, mente, corpo, fora de combate, veneno, exaustão)
-const TONS = { sentido:'#7fa8d8', mente:'#c98ad6', corpo:'#d9a05b', fora:'#d97a6c', veneno:'#8fbf6a', exaustao:'#b5a58a' };
+// REGRA D&D: condições (lista oficial em CONDICOES, extras de magia e classe em OUTRAS, ícones em MARCAS)
+const TONS = { sentido:'#7fa8d8', mente:'#c98ad6', corpo:'#d9a05b', fora:'#d97a6c', veneno:'#8fbf6a', exaustao:'#b5a58a', outro:'#e3c25e' };
+// condições especiais do Starter Pack (efeitos de magia e de classe), no grupo "Outros"
+const OUTRAS = { 'Inspiração de Bardo':'Soma o dado de inspiração num teste, ataque ou salvaguarda',
+  'Armadura Arcana':'CA 13 + Des enquanto estiver sem armadura (Armadura Arcana)', 'Aumento de Atributo':'Vantagem nos testes do atributo escolhido',
+  'Fúria':'Resistência a concussão, perfuração e corte; bônus no dano de Força', 'Perdição':'−1d4 em ataques e salvaguardas',
+  'Ilusão':'Está sob uma ilusão (ou é uma)', 'Marca do Caçador':'+1d6 de dano de quem marcou; vantagem para rastrear',
+  'Haste':'+2 CA, vantagem em Des, deslocamento dobrado, uma ação extra' };
 const MARCAS = {
+  'Inspiração de Bardo':['outro', '<path d="M9 18V5l10-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/>'],
+  'Armadura Arcana':['outro', '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M12 8l1.2 2.5 2.7.4-2 1.9.5 2.7-2.4-1.3-2.4 1.3.5-2.7-2-1.9 2.7-.4z"/>'],
+  'Aumento de Atributo':['outro', '<path d="M12 20V5M6 11l6-6 6 6"/><path d="M4 21h16"/>'],
+  'Fúria':['outro', '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/>'],
+  'Perdição':['outro', '<path d="M12 4v15M6 13l6 6 6-6"/><path d="M4 3h16"/>'],
+  'Ilusão':['outro', '<path d="M4 6c5-2 11-2 16 0 0 7-3 12-8 12S4 13 4 6z"/><path d="M8 10h2M14 10h2M9 14c2 1 4 1 6 0"/>'],
+  'Marca do Caçador':['outro', '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>'],
+  'Haste':['outro', '<path d="M5 6l6 6-6 6M13 6l6 6-6 6"/>'],
   Agarrado:['corpo', '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4.5a1.5 1.5 0 0 1 3 0V12M14 11.5V6a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7h-.5a6 6 0 0 1-4.6-2.2L3.5 15a1.6 1.6 0 0 1 2.4-2L8 15"/>'],
   Amedrontado:['mente', '<path d="M6 21V10a6 6 0 0 1 12 0v11l-2-2-2 2-2-2-2 2-2-2z"/><path d="M9.5 10h.01M14.5 10h.01M10.5 14h3"/>'],
   Atordoado:['fora', '<path d="M12 4l1.6 3.4 3.7.5-2.7 2.6.7 3.7L12 12.4l-3.3 1.8.7-3.7-2.7-2.6 3.7-.5z"/><path d="M4 18c2.5 2.5 13.5 2.5 16 0"/>'],
@@ -2454,6 +2877,7 @@ const MARCAS = {
   Incapacitado:['fora', '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>'],
   Inconsciente:['fora', '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/><path d="M15 3h4l-4 4h4"/>'],
   Invisível:['sentido', '<path d="M6 21V10a6 6 0 0 1 12 0v11" stroke-dasharray="2.5 2.5"/><path d="M9.5 10h.01M14.5 10h.01"/>'],
+  Morrendo:['fora', '<path d="M12 3a7 7 0 0 0-7 7c0 2.6 1.3 4.4 3 5.4V18a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.6c1.7-1 3-2.8 3-5.4a7 7 0 0 0-7-7z"/><path d="M9.5 10.5h.01M14.5 10.5h.01M10.5 19v-2M13.5 19v-2"/>'],
   Paralisado:['fora', '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'],
   Petrificado:['fora', '<path d="M3 19 8 7l4 5 3-4 6 11z"/><path d="M8 7l2 7M15 8l-1 6"/>'],
   Restringido:['corpo', '<rect x="3" y="9" width="8" height="6" rx="3"/><rect x="13" y="9" width="8" height="6" rx="3"/><path d="M9 12h6"/>'],
@@ -2461,7 +2885,7 @@ const MARCAS = {
 const condTom = c => TONS[(MARCAS[c] || [])[0]] || '#888';
 const condSvg = c => `<svg class="cico" viewBox="0 0 24 24" aria-hidden="true">${(MARCAS[c] || [, '<path d="M9 9a3 3 0 1 1 3 3v2M12 18h.01"/>'])[1]}</svg>`;
 // etiqueta de condição (só nomes conhecidos viram HTML; o resto aparece como "?")
-const condChip = (c, extra = '') => { const ok = CONDICOES.includes(c);
+const condChip = (c, extra = '') => { const ok = !!MARCAS[c];
   return `<span class="cchip" style="--tom:${condTom(c)}">${ok ? condSvg(c) + c : '?'}${extra}</span>`; };
 // condições de um token: as da ficha ligada (se eu vejo a ficha), senão as do próprio token (a cópia que todos veem)
 const condDe = t => ((objs[t.ficha] || {}).attrs || {}).condicoes || t.cond || [];
@@ -2473,7 +2897,7 @@ function marcarCond(tid, lista) {                    // grava no token e, se tiv
 function condDaFicha(fid, lista) {                   // mudou na ficha: os tokens ligados a ela acompanham
   for (const [tid, t] of doTipo('token')) if (t.ficha === fid && (souGM() || meu(t))) enviar({ op:'change', id:tid, props:{ cond:lista } });
 }
-const CONDICOES = ['Agarrado', 'Amedrontado', 'Atordoado', 'Caído', 'Cego', 'Enfeitiçado', 'Envenenado', 'Exaustão', 'Incapacitado', 'Inconsciente', 'Invisível', 'Paralisado', 'Petrificado', 'Restringido', 'Surdo'];
+const CONDICOES = ['Agarrado', 'Amedrontado', 'Atordoado', 'Caído', 'Cego', 'Enfeitiçado', 'Envenenado', 'Exaustão', 'Incapacitado', 'Inconsciente', 'Invisível', 'Morrendo', 'Paralisado', 'Petrificado', 'Restringido', 'Surdo'];
 const ESCOLAS = ['Abjuração', 'Adivinhação', 'Conjuração', 'Encantamento', 'Evocação', 'Ilusão', 'Necromancia', 'Transmutação'];
 const TIPO_ATQ = { '':'Corpo a corpo', dist:'À distância', mag:'Ataque mágico' };
 // "evocação · 1 ação · 45 metros · V, S, M · instantânea · concentração"
@@ -2502,6 +2926,7 @@ const dadoVida = a => a.dado_vida || ((/d\d+/i.exec(a.dv_total || '') || [''])[0
 const FILTRO = { magias:['nv', '0'], talentos:['cat', 'outro'], acoes:['cat', 'acao'], notas_l:['cat', 'org'] };
 
 
+// REGRA D&D: statblock (ND, XP, proficiência pelo ND, macros [FOR ATQ] etc.)
 /* ---- statblock de NPC e inimigo: o mesmo modelo para os dois (a tag só muda a cor do token) ----
    Campos de attrs: ficha:'statblock', tag, tamanho, tipo, tendencia, apelido ([MON]), ca, ca_tipo, dados_vida, pv, pvmax,
    desloc (andar, em ft, usado pela régua), escalada, escavacao, natacao, voo, pairar, for..car, res_* e per_* (iguais aos da
@@ -2665,6 +3090,7 @@ const linhaSB = (nome, ph) => (i, pode) => `<div class="lin l-sb">${kl(nome, i, 
   <textarea class="sb-desc" data-k="l.${nome}.${i}.desc" placeholder="${escH(ph)}"></textarea>`;
 
 
+// REGRA D&D (da casa): aliados, regras próprias da mesa por cima do 5e
 /* ---- aliado: ficha própria, no visual do statblock. Regras do rascunho:
    Ataque Padrão e Habilidade Especial dão 1 acerto se acertarem; a Especial espera um turno sem uso (contado pelas rodadas
    da iniciativa); a Suprema só com 3 acertos (e gasta os 3); a de Mundo é desbloqueável, 2x por dia e só fora de combate.
@@ -2866,7 +3292,7 @@ function htmlFicha(pode) {
     <div class="coluna f-dir">
       <div class="caixa"><div class="ctit">Recursos<span style="margin-left:auto"></span>${mais('recursos', undefined, 'Adicionar recurso')}</div>${lista('recursos', undefined, 'Pontos de feitiçaria, fúria, canalizar divindade… O + adiciona.')}</div>
       <div class="caixa"><div class="ctit">Defesas</div>${[['resistencias', 'Resistências'], ['vulnerabilidades', 'Vulnerabilidades'], ['imunidades', 'Imunidades'], ['imun_condicoes', 'Imunidade a condições']].map(([c, t]) => `<label class="c">${t}${k(c)}</label>`).join('')}</div>
-      <div class="caixa"><div class="ctit">Condições</div><div class="chips" data-condicoes></div>${pode ? `<select data-addcond aria-label="Adicionar condição"><option value="">Adicionar condição…</option>${CONDICOES.map(c => `<option>${c}</option>`).join('')}</select>` : ''}</div>
+      <div class="caixa"><div class="ctit">Condições</div><div class="chips" data-condicoes></div>${pode ? `<select data-addcond aria-label="Adicionar condição"><option value="">Adicionar condição…</option>${CONDICOES.map(c => `<option>${c}</option>`).join('')}<optgroup label="Outros">${Object.keys(OUTRAS).map(c => `<option>${c}</option>`).join('')}</optgroup></select>` : ''}</div>
       <div class="caixa"><div class="ctit">Sentidos</div><div class="linhas"><label>Intuição passiva <b data-calc="pas:intuicao"></b></label><label>Investigação passiva <b data-calc="pas:investigacao"></b></label><label>Percepção passiva <b data-calc="pas:percepcao"></b></label></div><label class="c">Outros sentidos${k('sentidos', 'Visão no escuro 18 m')}</label></div>
     </div>
   </div>`;
@@ -2878,7 +3304,7 @@ const seta = (nome, i) => `<button class="acao-l" data-acao="abre" data-lista="$
 const kl = (nome, i, c, ph = '', tipo = 'text', extra = '') => `<input type="${tipo}" data-k="l.${nome}.${i}.${c}" placeholder="${ph}" ${extra}>`;
 const descArea = (nome, i) => `<label class="c bloco">Descrição<textarea data-k="l.${nome}.${i}.desc"></textarea></label>`;
 const descCurta = (nome, i) => `<div class="desc-curta" data-desc="${nome}:${i}"></div>`;
-const linhaTexto = (nome, ph, det = () => '') => (i, pode, ab) => `<div class="lin l-tal">${seta(nome, i)}${kl(nome, i, 'n', 'Nome', 'text', 'class="nome"')}${kl(nome, i, 'origem', ph)}
+const linhaTexto = (nome, ph, det = () => '') => (i, pode, ab) => `<div class="lin l-tal">${seta(nome, i)}${kl(nome, i, 'n', 'Nome', 'text', `class="nome" list="dl-${nome}"`)}${kl(nome, i, 'origem', ph)}
   <span class="usos" title="Usos gastos / total">${kl(nome, i, 'usados', '0', 'number')}/${kl(nome, i, 'usos', '–', 'number')}</span>${tira(nome, i, pode)}</div>`
   + (ab ? `<div class="det">${det(i)}${descArea(nome, i)}</div>` : descCurta(nome, i));
 const LINHAS = {
@@ -2891,7 +3317,7 @@ const LINHAS = {
   acoes: linhaTexto('acoes', 'Detalhe'),
   talentos: linhaTexto('talentos', 'Origem (ex.: Feiticeiro)', i => `<label class="c">Uso<select data-k="l.talentos.${i}.ativa" title="Ativa: aparece como ação no painel do jogador, junto com os ataques"><option value="">Passiva</option><option value="1">Ativa (vira ação)</option></select></label>`),
   magias: (i, pode, ab) => `<div class="lin l-mag">${seta('magias', i)}<input type="checkbox" data-k="l.magias.${i}.prep" title="Preparada">
-    <div>${kl('magias', i, 'n', 'Nome da magia', 'text', 'class="nome"')}<small class="sub" data-sub="magias:${i}"></small></div>${kl('magias', i, 'alcance', 'alcance')}
+    <div>${kl('magias', i, 'n', 'Nome da magia', 'text', 'class="nome" list="dl-magias"')}<small class="sub" data-sub="magias:${i}"></small></div>${kl('magias', i, 'alcance', 'alcance')}
     <span class="vermelho" data-res="magias:${i}:hit"></span><span class="vermelho" data-res="magias:${i}:d"></span><button class="rola" data-rola="mag:${i}">Lançar</button>${tira('magias', i, pode)}</div>`
     + (ab ? `<div class="det">
       <label class="c">Escola<select data-k="l.magias.${i}.escola"><option value="">—</option>${ESCOLAS.map(e => `<option>${e}</option>`).join('')}</select></label>
@@ -2920,6 +3346,27 @@ const LINHAS = {
 
 function fecharJanela() { janela = null; $('janela').hidden = true; assinaturaDiario = ''; renderDiario(); }
 
+// Starter Pack: magias e características prontas (starter/magias.json) aparecem como sugestão no nome
+let CATALOGO = {};
+fetch('starter/magias.json').then(r => r.json()).then(c => {
+  CATALOGO = c;
+  for (const [lista, itens] of Object.entries(c)) {
+    const dl = document.body.appendChild(Object.assign(document.createElement('datalist'), { id:'dl-' + lista }));
+    for (const it of itens) dl.appendChild(Object.assign(document.createElement('option'), { value:it.n }));
+  }
+  // painel ✨ Magia: as magias do Starter Pack numa lista só, por círculo (escolher = mirar no mapa)
+  const sel = $('fxMagia'), grupos = {};
+  for (const it of [...(c.magias || []), ...(c.talentos || [])]) {
+    const g = it.nv === undefined ? 'Canalizar Divindade' : +it.nv ? it.nv + 'º círculo' : 'Truques';
+    if (fxDoNome(it.n)) (grupos[g] ||= []).push(it.n);
+  }
+  for (const [g, nomes] of Object.entries(grupos)) {
+    const og = sel.appendChild(Object.assign(document.createElement('optgroup'), { label:g }));
+    for (const n of nomes) og.appendChild(Object.assign(document.createElement('option'), { value:n, textContent:n.replace('Canalizar Divindade: ', '') }));
+  }
+  sel.hidden = !Object.keys(grupos).length;
+  sel.onchange = () => { const r = fxDoNome(sel.value); sel.value = ''; if (r) mirar('fx', r[1]); };
+}, () => {});
 function lerK(o, k) {
   const a = o.attrs || {};
   if (k.startsWith('a.')) return a[k.slice(2)];
@@ -2953,7 +3400,7 @@ function preencher() {
     const sig = JSON.stringify(a.condicoes || []);
     if (cond.dataset.sig !== sig) {
       cond.dataset.sig = sig;
-      cond.innerHTML = (a.condicoes || []).length ? a.condicoes.map(c => `<button class="chip-c" data-acao="-cond" data-c="${CONDICOES.includes(c) ? c : ''}" title="Tirar">${condChip(c, '<b aria-hidden="true">×</b>')}</button>`).join('') : 'Nenhuma';
+      cond.innerHTML = (a.condicoes || []).length ? a.condicoes.map(c => `<button class="chip-c" data-acao="-cond" data-c="${MARCAS[c] ? c : ''}" title="Tirar">${condChip(c, '<b aria-hidden="true">×</b>')}</button>`).join('') : 'Nenhuma';
     }
   }
   const sbv = j.querySelector('[data-sbview]');
@@ -3072,7 +3519,10 @@ $('janela').addEventListener('change', e => {
   if (l) {
     const lista = structuredClone((o.attrs || {})[l[1]] || []);
     if (!lista[l[2]]) return;
-    lista[l[2]][l[3]] = v; return mudar({ attrs:{ [l[1]]:lista } });
+    lista[l[2]][l[3]] = v;
+    const pronta = l[3] === 'n' && (CATALOGO[l[1]] || []).find(x => x.n.toLowerCase() === String(v).trim().toLowerCase());
+    if (pronta) Object.assign(lista[l[2]], structuredClone(pronta));   // magia do Starter Pack: já vem com tudo preenchido
+    return mudar({ attrs:{ [l[1]]:lista } });
   }
   if (k.startsWith('ver')) return mudar({ ver:[...$('janela').querySelectorAll('[data-k^="ver"]:checked')].map(i => i.dataset.k === 'ver*' ? '*' : i.dataset.k.slice(4)) });
   if (k.startsWith('owner:')) return mudar({ owner:[...$('janela').querySelectorAll('[data-k^="owner:"]:checked')].map(i => i.dataset.k.slice(6)) });
@@ -3194,6 +3644,7 @@ $('janela').addEventListener('click', async e => {
     return avisar('Documento aberto na tela dos jogadores.');
   }
   if (!b.dataset.rola) return;
+  // REGRA D&D: o que cada botão da ficha rola (d20 + modificador + proficiência)
   const [tipo, k] = b.dataset.rola.split(':'), d20 = d20De(a), profs = n => '+@{prof}'.repeat(n);
   const modo = { vant:' (vantagem)', desv:' (desvantagem)' }[a.modo] || '', sinal = x => /^[+-]/.test(x) ? x : '+' + x;
   if (tipo === 'ini') {
@@ -3250,7 +3701,7 @@ $('janela').addEventListener('click', async e => {
       if (esp && gasto >= esp) return avisar(`Sem espaços de ${nv}º círculo. Um descanso longo recupera.`);
       if (esp) mudar({ attrs:{ ['gasto_' + nv]:gasto + 1 } });
     }
-    await cartaoMagia(janela, m); ondaDe(janela, m.n);
+    await cartaoMagia(janela, m); efeitoMagia(janela, m.n);
     if (semDano(m)) return;
     if (m.hit === 'atq') await falarComFicha(`/r ${d20}+@{${conjDe(a)}_mod}+@{prof} ${nome} (ataque mágico)${modo}`);
     if (m.d) await falarComFicha(`/r ${m.d} ${nome}${m.t ? ' ' + m.t : ''}`);
@@ -3634,7 +4085,7 @@ function renderEu() {
           if ((+b2['gasto_' + nv] || 0) >= +b2['esp_' + nv]) return avisar(`Sem espaços de ${nv}º círculo. Um descanso longo recupera.`);
           enviar({ op:'change', id:fid, props:{ attrs:{ ['gasto_' + nv]:(+b2['gasto_' + nv] || 0) + 1 } } });
         }
-        await cartaoMagia(fid, m); ondaDe(fid, m.n);
+        await cartaoMagia(fid, m); efeitoMagia(fid, m.n);
         if (semDano(m)) return;
         if (m.hit === 'atq') await rolarComo(fid, `/r ${d20De(b2)}+@{${conjDe(b2)}_mod}+@{prof} ${m.n} (ataque mágico)`);
         if (m.d) await rolarComo(fid, `/r ${m.d} ${m.n}${m.t ? ' ' + m.t : ''}`);
@@ -3651,20 +4102,56 @@ function tokenDe(fid) {                                 // o token de quem lanç
   const toks = naPagina('token', paginaAtual()), nome = ((objs[fid] || {}).name || '').trim().toLowerCase();
   return toks.find(([, t]) => t.ficha === fid) || toks.find(([, t]) => nome && (t.name || '').trim().toLowerCase() === nome);
 }
-function ondaDe(fid, nome) {                            // Onda trovejante: explode no token de quem lançou; sem token, abre a mira
-  if (!ehOnda(nome)) return;
-  const eu = tokenDe(fid); if (!eu) return mirar('fx', 'onda');
-  const [x, y] = centro(eu[1]); postar('/fx', { kind:'magia', efeito:'onda', page:paginaAtual().id, x, y });
+// magia lançada pela ficha → animação no mapa. modo: eu (no token de quem lança), alvo (de quem lança até o alvo),
+// toque (só no alvo), linha (relâmpago: 100 ft na direção do alvo), mira (quem lança clica no mapa). Sem token: mira.
+const NOME_FX = [
+  [/espirro acido|acid splash/, 'acido', 'alvo'], [/toque chocante|shocking grasp/, 'choque', 'toque', 1],
+  [/raio de fogo|fire bolt/, 'fogoraio', 'alvo'], [/raio de gelo|ray of frost/, 'geloraio', 'alvo'], [/rajada de veneno|poison spray/, 'veneno', 'alvo'],
+  [/toque necrotico|chill touch/, 'necro', 'toque', 1], [/infligir ferimentos|inflict wounds/, 'infligir', 'toque', 1], [/raio mistico|eldritch blast/, 'mistico', 'alvo'],
+  [/repreensao diabolica|hellish rebuke/, 'corrente', 'alvo'], [/misseis magicos|magic missile/, 'misseis', 'alvo'],
+  [/onda trovejante|thunderwave/, 'onda', 'eu'], [/escudo arcano|^escudo$|^shield$/, 'escudo', 'eu'],
+  [/nuvem de adagas|cloud of daggers/, 'adagas', 'mira'], [/zona da verdade|zone of truth/, 'verdade', 'mira'],
+  [/raio ardente|scorching ray/, 'ardente', 'alvo'], [/esfera flamejante|flaming sphere/, 'esfera', 'mira'], [/bola de fogo|fireball/, 'fogo', 'mira'],
+  [/relampago|lightning bolt/, 'relampago', 'linha'], [/toque vampirico|vampiric touch/, 'vampirico', 'alvo', 1],
+  [/revivificar|revivify/, 'reviver', 'mira'], [/contrafeitico|counterspell/, 'contra', 'toque'], [/banimento|banishment/, 'banir', 'toque'],
+  [/curar ferimentos em massa|mass cure wounds/, 'curamassa', 'mira'], [/circulo da morte|circle of death/, 'circulomorte', 'mira'],
+  [/dedo da morte|finger of death/, 'dedo', 'toque'], [/parar o tempo|time stop/, 'tempo', 'eu'], [/palavra de poder.*matar|power word kill/, 'palavra', 'toque'],
+  [/afastar mortos|turn undead/, 'afastar', 'eu'], [/preservar a vida|preserve life/, 'preservar', 'eu'],
+];
+const fxDoNome = nome => { const n = String(nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); return NOME_FX.find(([re]) => re.test(n)); };
+function criarFixo(efeito, b, tok) {                  // efeito contínuo: vira uma área no mapa até alguém apagar
+  const F = FXR[efeito].fixo, pg = paginaAtual();
+  const pos = F.shape === 'cubo' ? { x:Math.floor(b.x), y:Math.floor(b.y) + .5 } : efeito === 'verdade' ? { x:Math.round(b.x), y:Math.round(b.y) } : { x:b.x, y:b.y };
+  enviar({ op:'add', type:'aoe', id:'a-' + crypto.randomUUID().slice(0, 12), props:{ shape:F.shape, size:F.size, angle:0, width:5, ...pos,
+    color:corDe(olhos() || eu.nome), fx:efeito, titulo:F.titulo, page:pg.id, owner:[eu.nome], ...(tok ? { tok } : {}) } });
+  if (efeito === 'tempo') postar('/fx', { kind:'magia', efeito:'tempo', page:pg.id, x:b.x, y:b.y });   // entrada
 }
-const ehOnda = n => /onda trovejante|thunderwave/.test(String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase());
+function efeitoMagia(fid, nome) {
+  const r = fxDoNome(nome);
+  if (!r || !paginaAtual().id) return;
+  const [, efeito, modo, alc = Infinity] = r, eu = tokenDe(fid), page = paginaAtual().id;
+  if (modo === 'mira' || !eu) return mirar('fx', efeito);
+  const [cx, cy] = centro(eu[1]), fx = p => postar('/fx', { kind:'magia', efeito, page, ...p });
+  if (modo === 'eu') return FXR[efeito] && FXR[efeito].fixo ? criarFixo(efeito, { x:cx, y:cy }, eu[0]) : fx({ x:cx, y:cy });
+  const alvo = alvoDe(eu, alc), [ax, ay] = alvo ? centro(alvo) : [cx + (eu[1].n || 1) / 2 + (alc === 1 ? .5 : 4), cy];
+  if (modo === 'toque') return fx({ x:ax, y:ay });
+  if (modo === 'linha') { const d = Math.hypot(ax - cx, ay - cy) || 1; return fx({ x:cx, y:cy, x2:cx + (ax - cx) / d * 20, y2:cy + (ay - cy) / d * 20 }); }
+  fx({ x:cx, y:cy, x2:ax, y2:ay });
+}
 function golpe(fid, atq) {                              // corpo a corpo: o token "ataca" com um corte; à distância: atira uma flecha
   const efeito = { '':'golpe', dist:'flecha' }[atq.cat || ''];
   if (!efeito) return;                                  // ataque mágico: fica com as animações de magia
-  const pg = paginaAtual(), toks = naPagina('token', pg), eu = tokenDe(fid);
+  const pg = paginaAtual(), eu = tokenDe(fid);
   if (!eu) return;
-  const [id, t] = eu, n = t.n || 1, lado = k => k === 'foe' ? 'foe' : k === 'npc' ? 'npc' : 'pc';    // player e aliado são do mesmo lado
+  const [id, t] = eu, n = t.n || 1;
   const m = String(atq.r || '').replace(',', '.').match(/[\d.]+/);   // "24/96 m": vale o alcance normal; à distância sem alcance: o mapa todo
   const alc = m ? Math.max(1, Math.round(+m[0] / (/ft|p[ée]/i.test(atq.r) ? 5 : 1.5))) : efeito === 'flecha' ? Infinity : 1;
+  const alvo = alvoDe(eu, alc);
+  const [cx, cy] = centro(t), [x2, y2] = alvo ? centro(alvo) : [cx + n / 2 + (efeito === 'flecha' ? 4 : .5), cy];
+  postar('/fx', { kind:'magia', efeito, tok:id, page:pg.id, x:cx, y:cy, x2, y2 });
+}
+function alvoDe(eu, alc) {                              // o token mais provável de ser o alvo de quem age, até alc casas
+  const toks = naPagina('token', paginaAtual()), [id, t] = eu, n = t.n || 1, lado = k => k === 'foe' ? 'foe' : k === 'npc' ? 'npc' : 'pc';    // player e aliado são do mesmo lado
   const gap = (a, an, b, bn) => Math.max(0, b - (a + an - 1), a - (b + bn - 1));   // distância em casas entre as bordas
   const perto = toks.filter(([oid]) => oid !== id).map(([, o]) => {
     const on = o.n || 1;
@@ -3672,15 +4159,14 @@ function golpe(fid, atq) {                              // corpo a corpo: o toke
   }).filter(c => c.d <= alc);
   // inimigo > amigo > direita; no mesmo nível, o mais próximo; empate, sorteio
   const grupo = perto.some(c => c.inimigo) ? perto.filter(c => c.inimigo) : perto, menor = Math.min(...grupo.map(c => c.d));
-  const iguais = grupo.filter(c => c.d === menor), alvo = iguais.length ? iguais[Math.random() * iguais.length | 0].o : null;
-  const [cx, cy] = centro(t), [x2, y2] = alvo ? centro(alvo) : [cx + n / 2 + (efeito === 'flecha' ? 4 : .5), cy];
-  postar('/fx', { kind:'magia', efeito, tok:id, page:pg.id, x:cx, y:cy, x2, y2 });
+  const iguais = grupo.filter(c => c.d === menor);
+  return iguais.length ? iguais[Math.random() * iguais.length | 0].o : null;
 }
 const usosTal = t => +t.usos ? `${+t.usos - (+t.usados || 0)}/${+t.usos}` : '';
 function usarTalento(fid, i) {                          // habilidade ativa: gasta um uso (se tiver) e avisa no chat
   const lista = structuredClone(objs[fid].attrs.talentos || []), it = lista[i];
   if (+it.usos) { if ((+it.usados || 0) >= +it.usos) return avisar(`${it.n}: sem usos.`); it.usados = (+it.usados || 0) + 1; enviar({ op:'change', id:fid, props:{ attrs:{ talentos:lista } } }); }
-  rolarComo(fid, `/em usa ${it.n}`);
+  rolarComo(fid, `/em usa ${it.n}`); efeitoMagia(fid, it.n);
 }
 function atalhosEu(fid, a) {                            // atalhos embaixo do mapa: ataques, percepção e um d20 com vantagem
   const at = $('atalhos'), botao = (txt, fn) => { const b = el('button', '', txt); b.type = 'button'; b.onclick = fn; return b; };

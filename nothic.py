@@ -3,6 +3,8 @@
     py nothic.py            -> mostra os links do mestre e dos jogadores
     py nothic.py --lan      -> aceita outros PCs da rede
     py nothic.py --teste    -> autoteste
+    py nothic.py --porta 8770 -> outra porta (a padrão é 8765)
+    Nothic.pyw              -> painel com botões para ligar a mesa e o túnel, sem terminal
 
 Modelo (igual ao Roll20): o estado é um dicionário de objetos {id: {type, ...}}.
 O cliente envia POST /op {op: add|change|destroy, type, id, props} e recebe tudo
@@ -73,17 +75,21 @@ def escrever(arq, dados):
     os.replace(tmp, arq)   # troca atômica: não corrompe se cair no meio
 
 
-def gravar_periodicamente():
+def gravar():
     global sujo
+    with trava:
+        if not sujo:
+            return
+        dados, arq = json.dumps(estado, ensure_ascii=False), ARQUIVO   # o arquivo junto: trocar de campanha muda ARQUIVO
+        sujo = False
+    escrever(arq, dados)
+
+
+def gravar_periodicamente():
     while True:
         time.sleep(2)
         limpar_sessoes()
-        with trava:
-            if not sujo:
-                continue
-            dados, arq = json.dumps(estado, ensure_ascii=False), ARQUIVO   # o arquivo junto: trocar de campanha muda ARQUIVO
-            sujo = False
-        escrever(arq, dados)
+        gravar()
 
 
 # ---------------------------------------------------------------- campanhas
@@ -419,6 +425,7 @@ def presenca(nome, papel, delta):
 
 # ---------------------------------------------------------------- fichas
 
+# REGRA D&D: atributos, modificador e proficiência para @{...} no chat
 ATRIBUTOS = ('for', 'des', 'con', 'int', 'sab', 'car')
 REF = re.compile(r'@\{(?:([^|{}]{1,40})\|)?(\w{1,40})\}')   # @{des_mod} ou @{Brannoc|des_mod}
 
@@ -460,6 +467,7 @@ def substituir(texto, quem, ficha):
 
 # ---------------------------------------------------------------- chat
 
+# REGRA D&D: dicas de vantagem e desvantagem no texto de ajuda
 AJUDA = ('Comandos: /r 1d20+5 ataque · /gr 1d20 (só o mestre vê) · /w Nome texto (sussurro) · '
          '/em sorri (ação) · 2d20kh1 = vantagem, 2d20kl1 = desvantagem')
 
@@ -526,6 +534,7 @@ def chat(quem, corpo):
     raise ValueError(AJUDA)
 
 
+# REGRA D&D: iniciativa = 1d20 + modificador, maior primeiro
 def iniciativa(quem, tid, mod):
     """Rola 1d20+mod para um token e coloca na ordem de turno (campaign 'mesa')."""
     with trava:
@@ -551,7 +560,11 @@ def iniciativa(quem, tid, mod):
                   **({'to': [MESTRE[1]]} if t.get('layer') == 'gm' else {})})
 
 
-MAGIAS = {'fogo', 'raio', 'relampago', 'cura', 'nuvem', 'gelo', 'brilho', 'golpe', 'flecha', 'onda'}
+# REGRA D&D: nomes das magias aceitas em /fx (as do Starter Pack)
+MAGIAS = {'fogo', 'raio', 'relampago', 'cura', 'nuvem', 'gelo', 'brilho', 'golpe', 'flecha', 'onda',
+          # magias do Starter Pack (receitas em FXR no nothic.html)
+          'acido', 'choque', 'geloraio', 'veneno', 'necro', 'mistico', 'inferno', 'misseis', 'escudo', 'adagas', 'verdade', 'ardente',
+          'esfera', 'vampirico', 'reviver', 'contra', 'banir', 'curamassa', 'circulomorte', 'dedo', 'tempo', 'palavra', 'afastar', 'preservar', 'fogoraio', 'corrente', 'infligir', 'tempofim'}
 
 
 def efeito(quem, corpo):
@@ -924,8 +937,11 @@ def teste():
     assert post({'op': 'add', 'type': 'page', 'id': 'pg', 'props': {'w': 3, 'portas': {'h:0:0': True}}}) == 200
     assert post({'op': 'add', 'type': 'page', 'id': 'pg', 'props': {'w': 4}, 'merge': True}) == 200
     assert estado['objs']['pg'] == {'w': 4, 'portas': {'h:0:0': True}, 'type': 'page'}
+    assert post({'op': 'change', 'id': 'pg', 'props': {'filtro': {'brilho': 50}}}, ANA) == 403, 'filtro do mapa é do mestre'
+    assert post({'op': 'change', 'id': 'pg', 'props': {'filtro': {'brilho': 50}}}) == 200
+    assert estado['objs']['pg']['filtro'] == {'brilho': 50}
     fx = lambda c: req('POST', '/fx' + ANA, json.dumps({'kind': 'magia', 'page': 'p', 'x': 1, 'y': 1, **c}))[0]
-    assert fx({'efeito': 'fogo'}) == 200 and fx({'efeito': 'meteoro'}) == 400
+    assert fx({'efeito': 'fogo'}) == 200 and fx({'efeito': 'meteoro'}) == 400 and fx({'efeito': 'misseis', 'x2': 5, 'y2': 5}) == 200
 
     # keep, upload e arquivos protegidos
     assert post({'op': 'add', 'type': 'token', 'id': 't1', 'props': {'x': 0}, 'keep': True}) == 200
@@ -1031,15 +1047,23 @@ if __name__ == '__main__':
     if '--teste' in sys.argv:
         teste(); sys.exit()
     host = '0.0.0.0' if '--lan' in sys.argv else '127.0.0.1'
+    porta = int(sys.argv[sys.argv.index('--porta') + 1]) if '--porta' in sys.argv else 8765
     try:                                  # abre a porta antes de tudo: um segundo Nothic não chega a mexer no campanha.json
-        srv = servidor(host, 8765)
+        srv = servidor(host, porta)
     except OSError:
-        sys.exit('Já tem um Nothic rodando na porta 8765. Feche o outro (Ctrl+C na janela dele) e tente de novo.')
+        sys.exit(f'Já tem um Nothic rodando na porta {porta}. Feche o outro (Ctrl+C na janela dele) e tente de novo.')
     carregar()
     threading.Thread(target=gravar_periodicamente, daemon=True).start()
-    base = 'http://localhost:8765'
+    base = f'http://localhost:{porta}'
     print('Nothic rodando (Ctrl+C para parar). Guarde o link do mestre só para você:')
     print(f'  Mestre (mesa):  {base}/nothic.html?gm={estado["gm"]}')
     print(f'  Mestre (MonTT): {base}/MonTT.html?gm={estado["gm"]}')
     print(f'  Jogadores:      {base}/nothic.html?p=SeuNome   (pelo túnel, troque o endereço)', flush=True)
-    srv.serve_forever()
+    if '--painel' in sys.argv:            # o painel (Nothic.pyw) desliga fechando o stdin
+        threading.Thread(target=lambda: (sys.stdin.read(), srv.shutdown()), daemon=True).start()
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        gravar()                          # o que mudou nos últimos 2 s não se perde ao desligar

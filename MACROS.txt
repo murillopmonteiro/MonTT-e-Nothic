@@ -1,0 +1,128 @@
+=====================================================================
+  ROLAGENS E MACROS NO NOTHIC
+=====================================================================
+
+Os dados são rolados no servidor, como no Roll20: ninguém consegue
+forjar resultado. Tudo isto se digita no chat (aba Chat).
+
+
+---------------------------------------------------------------------
+ 1. ROLAR DADOS
+---------------------------------------------------------------------
+
+ /r 1d20             rola um d20
+ /r 1d20+5           d20 + 5
+ /r 2d6+1d4+3        soma vários dados e números
+ /r 1d8-1            também aceita menos
+ /r 1d20+5 ataque    o que vem depois da conta vira o rótulo
+
+ Vantagem e desvantagem (kh = fica com o maior, kl = com o menor):
+ /r 2d20kh1+5        vantagem
+ /r 2d20kl1+5        desvantagem
+ /r 4d6kh3           4d6, fica com os 3 maiores (criar atributo)
+
+ Limites: até 100 dados de até 1000 faces, até 20 partes na conta.
+ Toda parte depois da primeira precisa de + ou - na frente.
+
+ Os botões de dado do chat (d4 a d20, vantagem, desvantagem)
+ fazem o mesmo com um clique.
+
+
+---------------------------------------------------------------------
+ 2. OUTROS COMANDOS DO CHAT
+---------------------------------------------------------------------
+
+ /gr 1d20+3          rolagem secreta: só você e o mestre veem
+ /w Ana texto        sussurro: só a Ana (e você) lê
+ /w "Ana Maria" oi   nome com espaço vai entre aspas
+ /w mestre texto     sussurro para o mestre
+ /em saca a espada   ação: aparece como "Ana saca a espada"
+ /fx fogo            abre a mira de um efeito de magia no mapa
+ /fx esfera 20       área de 20 pés (esfera, cone, cubo, linha)
+
+ Iniciativa não se digita: botão direito no token -> Rolar
+ iniciativa (ou o botão de iniciativa da ficha). O resultado
+ já entra na ordem de turno.
+
+
+---------------------------------------------------------------------
+ 3. MACROS DA FICHA: @{...}
+---------------------------------------------------------------------
+
+ Com uma ficha ABERTA, @{campo} vira o número daquela ficha.
+ A troca é feita no servidor, então o número é sempre o atual.
+
+ /r 1d20+@{des_mod}              teste de Destreza
+ /r 1d20+@{for_mod}+@{prof}      ataque com Força, proficiente
+ /r 2d20kh1+@{sab_mod} Percepção com vantagem
+
+ Campos que existem:
+   for des con int sab car    o valor do atributo (ex.: 16)
+   for_mod ... car_mod        o modificador (16 -> 3)
+   prof                       bônus de proficiência (pelo nível,
+                              ou o número escrito na ficha)
+   nivel  ca  pv  pvmax  desloc
+   e qualquer outro campo numérico da ficha.
+
+ Usar a ficha de outro personagem, sem abrir:
+   /r 1d20+@{Brannoc|des_mod}
+   (o nome é o da ficha; você precisa poder ver essa ficha)
+
+ Se a conta ficar com dois sinais (1d20+-1, Força baixa),
+ o Nothic arruma sozinho para 1d20-1.
+
+ Erros comuns:
+ - "abra uma ficha para usar @{...}": abra a ficha antes.
+ - "não tem um número em ...": o campo está vazio ou errado.
+
+
+---------------------------------------------------------------------
+ 4. BOTÕES DA FICHA (não precisa digitar nada)
+---------------------------------------------------------------------
+
+ Na ficha, clicar rola direto no chat:
+ - atributo         -> 1d20 + modificador
+ - salvaguarda      -> 1d20 + mod (+ prof se for proficiente)
+ - perícia          -> 1d20 + mod (+ prof, ou 2x prof se especialista)
+ - ataque           -> o acerto e o dano de uma vez
+ - magia            -> o cartão da magia, o acerto/CD e o dano
+ - iniciativa       -> 1d20 + mod de Destreza, já entra na ordem
+ - teste de morte   -> 1d20
+
+ O modo da ficha (normal, vantagem, desvantagem) vale para todos
+ os botões: com vantagem, eles rolam 2d20kh1.
+
+
+---------------------------------------------------------------------
+ 5. MACROS DO STATBLOCK: [...]
+---------------------------------------------------------------------
+
+ Nos textos de um statblock (traços, ações, reações...), escreva
+ entre colchetes e o Nothic calcula pelos atributos da criatura,
+ como no Tetra-cube:
+
+ [FOR ATQ]      bônus de acerto com Força         -> +5
+ [DES ATQ+1]    acerto com um +1 extra (arma +1)  -> +6
+ [FOR 1D8]      dano com Força                    -> 6 (1d8 + 2)
+ [DES 2D6+1]    dano com Destreza e +1 extra      -> 10 (2d6 + 3)
+ [2D6]          só o dado, sem atributo           -> 7 (2d6)
+ [SAB CD]       CD de uma habilidade              -> CD 13
+ [CON]          só o modificador                  -> +2
+ [MON]          o nome curto da criatura          -> o goblin
+
+ Atributos: FOR DES CON INT SAB CAR
+ (também em inglês: STR DEX CON INT WIS CHA; ATK = ATQ, DC = CD)
+
+ CD = 8 + proficiência + modificador. A proficiência vem do ND.
+ O número mostrado é a média; ao clicar, o dado é rolado de verdade.
+
+ Clicar no nome de uma ação do statblock rola o acerto ([... ATQ])
+ e todos os danos ([... 1D8]) daquela ação de uma vez.
+
+ Exemplo de ação:
+   Cimitarra. Ataque corpo a corpo: [DES ATQ], alcance 1,5 m.
+   Acerto: [DES 1D6] de dano cortante.
+
+ Texto em **negrito** e _itálico_ também funciona.
+
+ Os aliados usam as mesmas macros nas suas habilidades.

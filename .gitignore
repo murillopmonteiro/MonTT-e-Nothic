@@ -2,13 +2,24 @@
 # The page runs without them (floors fall back to flat colour, walls and doors to the drawn style).
 assets/
 
-# Local Claude Code settings
-.claude/settings.local.json
+# Configurações locais do Claude Code (têm caminhos do PC de quem desenvolve)
+.claude/
 
 # OS clutter
 Thumbs.db
 desktop.ini
 .DS_Store
-campanha.json
-campanha.json.tmp
+
+# Dados da mesa (cada campanha guarda o segredo do link do mestre)
+campanha*.json
+campanha*.json.tmp
+campanha-ativa.txt
 uploads/
+
+# Fontes do conversor do Starter Pack (baixadas, ver starter/fonte/conv.py)
+starter/fonte/m24.json
+starter/fonte/m14.json
+starter/img/
+
+# Statblocks que não são do SRD (Livro dos Monstros): só no PC de quem tem o livro, por direitos autorais
+starter/livro.json

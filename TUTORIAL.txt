@@ -1,0 +1,153 @@
+=====================================================================
+  TUTORIAL - COMO USAR O NOTHIC E O MONTT
+=====================================================================
+
+Nothic  = a mesa online (mapa, tokens, chat, fichas).
+MonTT   = o editor de mapas.
+As rolagens e macros estão no outro arquivo: MACROS.txt
+
+
+---------------------------------------------------------------------
+ 1. INSTALAR (só na primeira vez)
+---------------------------------------------------------------------
+
+ 1) Instale o Python 3: https://www.python.org/downloads/
+    Na instalação, marque "Add Python to PATH".
+
+ 2) Para jogar com gente de fora da sua casa, instale o túnel da
+    Cloudflare. Abra o PowerShell e rode:
+
+        winget install Cloudflare.cloudflared
+
+ 3) Pronto. Não precisa instalar mais nada.
+
+
+---------------------------------------------------------------------
+ 2. ABRIR A MESA (todo dia de jogo)
+---------------------------------------------------------------------
+
+ 1) Dê dois cliques em  Nothic.pyw  (na pasta do projeto).
+    Abre o painel e a Mesa já liga sozinha ("ligada", em verde).
+
+ 2) Se tem jogador fora da sua casa: em "Túnel", clique Ligar.
+    Espere uns segundos até aparecer "aberto".
+
+ 3) O painel mostra três links:
+
+    Mestre (mesa)   -> o SEU link. É segredo, não mande para ninguém.
+    Mestre (MonTT)  -> o editor de mapas, já ligado à mesa.
+    Jogadores       -> mande este no grupo.
+
+    No link dos jogadores, troque "SeuNome" pelo nome de cada um:
+        .../nothic.html?p=Ana
+        .../nothic.html?p=Bruno
+
+ 4) "Copiar" copia o link. "Abrir" abre no navegador.
+
+ 5) Para encerrar, feche a janela do painel. Ele desliga a mesa
+    e o túnel, e a campanha fica salva.
+
+ ATENÇÃO: o endereço do túnel muda toda vez que você liga.
+ Mande o link novo para os jogadores a cada sessão.
+
+ Se aparecer "Já tem um Nothic rodando": tem outra mesa aberta.
+ Feche a outra janela (ou o terminal dela) e clique Ligar de novo.
+
+
+---------------------------------------------------------------------
+ 3. FAZER UM MAPA (MonTT)
+---------------------------------------------------------------------
+
+ 1) Abra o link "Mestre (MonTT)" do painel.
+ 2) Desenhe o mapa: pisos, paredes, portas, props.
+    Cada quadrado vale 5 pés (1,5 m).
+ 3) Clique "Enviar ao Nothic". O andar atual vai para a mesa:
+    a imagem, as paredes (que bloqueiam a visão), as portas
+    e os tokens.
+
+ Dicas:
+ - Pisos, paredes, portas e props podem vir de pastas do seu PC.
+   Cada subpasta vira uma categoria. O nome do arquivo diz o
+   tamanho: Mesa_2x1.png ocupa 2 por 1 quadrados.
+ - Na aba Mapas você salva, abre e exporta PNG.
+ - O gerador de masmorras cria salas e corredores sozinho.
+
+
+---------------------------------------------------------------------
+ 4. NA MESA - O MESTRE
+---------------------------------------------------------------------
+
+ MAPA
+ - Arrastar o fundo: mover o mapa.
+ - Ctrl + roda do mouse: zoom.
+ - Duplo clique: ping (todo mundo vê).
+ - Shift + arrastar: régua de distância.
+
+ TOKENS
+ - Botão direito num token: menu (iniciativa, luz, PV, quem pode
+   mover, esconder dos jogadores).
+ - As bolinhas embaixo do token abrem configurações, condições
+   e a ficha.
+ - Aba Fichas: arraste uma ficha para o mapa para criar o token
+   ligado a ela (com barra de PV).
+ - "Selecionar vários": pega vários tokens com um retângulo
+   (Shift soma ou tira).
+
+ NÉVOA E LUZ
+ - Ferramenta de névoa: revela ou esconde com retângulo,
+   polígono, pincel ou sala.
+ - No topo: liga a luz dinâmica (dia ou noite). Cada jogador
+   vê pelos próprios tokens, e as paredes do MonTT bloqueiam.
+ - "Ver como": você vê o mapa como um jogador vê.
+ - Portas: clique no marcador para abrir ou fechar.
+
+ FICHAS
+ - "+ Ficha": personagem de jogador (D&D 5e).
+ - "+ Statblock": NPC ou inimigo, no modelo do livro dos monstros.
+ - "+ Aliado": ficha de aliado (regras da casa).
+ - "+ Starter Pack": traz statblocks prontos para a campanha.
+ - Escolha o dono da ficha. "Todos" = a ficha é do grupo inteiro.
+
+ DOCUMENTOS
+ - Aba Documentos: crie ou solte arquivos (texto, imagem, PDF).
+ - Escolha quem vê. "Mostrar aos jogadores" abre na tela de todos.
+
+ MAGIA
+ - Botão Magia (ou /fx no chat): áreas (esfera, cone, cubo, linha),
+   animações e luzes de magia.
+ - Áreas que ficam no mapa: botão direito nelas -> Apagar.
+
+ CAMPANHAS (engrenagem -> Configurações)
+ - Crie, abra, renomeie, duplique, baixe um backup, importe ou
+   apague campanhas. Todas usam o mesmo link do mestre.
+ - Abrir outra campanha recarrega a tela de todo mundo.
+ - Ali também fica o desempenho gráfico (Alto, Equilibrado,
+   PC de batata). Use "PC de batata" em computador fraco.
+
+
+---------------------------------------------------------------------
+ 5. NA MESA - OS JOGADORES
+---------------------------------------------------------------------
+
+ - Entre pelo link que o mestre mandou (com o seu nome no final).
+ - Você move só os seus tokens.
+ - Botão direito no seu token -> Rolar iniciativa.
+ - Aba Fichas: a sua ficha. Clique num atributo, perícia, ataque
+   ou magia para rolar no chat.
+ - Engrenagem -> escolha o layout: Padrão, Completo ou Imersivo.
+ - Funciona no celular também.
+
+
+---------------------------------------------------------------------
+ 6. SE DER PROBLEMA
+---------------------------------------------------------------------
+
+ - Jogador não consegue entrar: o túnel está "aberto"? O link é o
+   desta sessão (o endereço muda a cada vez)?
+ - "cloudflared não instalado" no painel: rode o comando do passo 1.
+ - Tela parada em "reconectando…": a mesa desligou. Ligue de
+   novo no painel e recarregue a página (F5).
+ - Tudo lento: engrenagem -> desempenho gráfico -> PC de batata.
+ - Perdeu o link do mestre: abra o painel, ele mostra de novo.
+
+ Para mexer no código, leia MODS.md.
